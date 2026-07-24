@@ -1,0 +1,37 @@
+﻿:root { --morado: #5E35B1; --morado-osc: #3D2483; --fondo: #121212; --panel: #1E1E1E; --borde: #2E2E2E; --texto: #EAEAEA; --gris: #9E9E9E; --verde: #2E7D32; --rojo: #C62828; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--fondo); color: var(--texto); font-family: "Segoe UI", system-ui, sans-serif; }
+a { color: inherit; text-decoration: none; }
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.login-card { background: var(--panel); padding: 40px; border-radius: 16px; width: 360px; border: 1px solid var(--borde); }
+.login-card h1 { color: var(--morado); font-size: 28px; margin-bottom: 4px; }
+.login-card p { color: var(--gris); font-size: 14px; margin-bottom: 24px; }
+input { width: 100%; padding: 12px 14px; margin-bottom: 12px; border-radius: 10px; border: 1px solid var(--borde); background: #171717; color: var(--texto); font-size: 14px; }
+input:focus { outline: 2px solid var(--morado); }
+button { cursor: pointer; border: none; border-radius: 10px; font-weight: 600; }
+.btn-principal { width: 100%; padding: 13px; background: var(--morado); color: white; font-size: 15px; }
+.btn-principal:disabled { opacity: .5; }
+.error { color: #E57373; font-size: 13px; margin-bottom: 10px; }
+.layout { display: flex; min-height: 100vh; }
+.sidebar { width: 230px; background: var(--panel); border-right: 1px solid var(--borde); padding: 24px 14px; display: flex; flex-direction: column; }
+.sidebar .marca { color: var(--morado); font-size: 22px; font-weight: 800; padding: 0 10px 20px; }
+.sidebar a { padding: 11px 14px; border-radius: 10px; color: var(--gris); font-size: 14px; margin-bottom: 4px; }
+.sidebar a.activo, .sidebar a:hover { background: var(--morado-osc); color: white; }
+.sidebar .abajo { margin-top: auto; }
+.contenido { flex: 1; padding: 28px 34px; }
+.contenido h2 { margin-bottom: 18px; font-size: 22px; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.tarjeta { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 20px; }
+.tarjeta .titulo { color: var(--gris); font-size: 13px; margin-bottom: 8px; }
+.tarjeta .valor { font-size: 26px; font-weight: 700; color: var(--morado); }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 12px; overflow: hidden; }
+th { background: var(--morado-osc); color: white; text-align: left; padding: 11px 12px; font-size: 13px; }
+td { padding: 10px 12px; border-top: 1px solid var(--borde); font-size: 13px; }
+tr:hover td { background: #232323; }
+.chip { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.chip.on { background: #1B3B1D; color: #81C784; }
+.chip.off { background: #3B1B1B; color: #E57373; }
+.chip.admin { background: var(--morado-osc); color: #D1C4E9; }
+.btn-mini { padding: 6px 12px; font-size: 12px; margin-right: 6px; color: white; }
+.btn-rojo { background: var(--rojo); } .btn-verde { background: var(--verde); } .btn-morado { background: var(--morado); }
+.aviso { color: var(--gris); padding: 30px; text-align: center; }

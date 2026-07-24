@@ -1,0 +1,40 @@
+﻿const CONDUCTORES = "http://localhost:8081";
+const CARRERAS = "http://localhost:8082";
+
+export function getToken() { return localStorage.getItem("token"); }
+export function setToken(t) { localStorage.setItem("token", t); }
+export function clearToken() { localStorage.removeItem("token"); localStorage.removeItem("nombre"); }
+export function getNombre() { return localStorage.getItem("nombre") || ""; }
+
+async function pedir(url, opciones = {}) {
+  const resp = await fetch(url, {
+    ...opciones,
+    headers: {
+      "Content-Type": "application/json",
+      ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+      ...(opciones.headers || {}),
+    },
+  });
+  if (resp.status === 401) { clearToken(); window.location.href = "/"; throw new Error("Sesion vencida"); }
+  if (resp.status === 403) throw new Error("Sin permisos (se requiere rol de administrador)");
+  if (!resp.ok) {
+    let msg = `Error ${resp.status}`;
+    try { const b = await resp.json(); if (b.error) msg = b.error; } catch { }
+    throw new Error(msg);
+  }
+  return resp.json();
+}
+
+export const api = {
+  login: (telefono, password) =>
+    pedir(`${CONDUCTORES}/api/conductores/login`, {
+      method: "POST", body: JSON.stringify({ telefono, password }),
+    }),
+  conductores: () => pedir(`${CONDUCTORES}/api/admin/conductores`),
+  resumenConductores: () => pedir(`${CONDUCTORES}/api/admin/conductores/resumen`),
+  suspender: (id) => pedir(`${CONDUCTORES}/api/admin/conductores/${id}/suspender`, { method: "PUT" }),
+  activar: (id) => pedir(`${CONDUCTORES}/api/admin/conductores/${id}/activar`, { method: "PUT" }),
+  cambiarRol: (id, rol) => pedir(`${CONDUCTORES}/api/admin/conductores/${id}/rol?rol=${rol}`, { method: "PUT" }),
+  resumenHoy: () => pedir(`${CARRERAS}/api/admin/resumen`),
+  carrerasHoy: () => pedir(`${CARRERAS}/api/admin/carreras/hoy`),
+};
