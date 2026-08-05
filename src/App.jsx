@@ -3,6 +3,9 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Conductores from "./pages/Conductores";
 import CarrerasHoy from "./pages/CarrerasHoy";
+import ConductorDetalle from "./pages/ConductorDetalle";
+import MapaVivo from "./pages/MapaVivo";
+import Metricas from "./pages/Metricas";
 import { getToken, clearToken, getNombre } from "./api";
 import "./styles.css";
 
@@ -15,6 +18,8 @@ function Layout({ children }) {
         <NavLink to="/panel" end className={({ isActive }) => (isActive ? "activo" : "")}>Dashboard</NavLink>
         <NavLink to="/panel/conductores" className={({ isActive }) => (isActive ? "activo" : "")}>Conductores</NavLink>
         <NavLink to="/panel/carreras" className={({ isActive }) => (isActive ? "activo" : "")}>Carreras de hoy</NavLink>
+        <NavLink to="/panel/mapa" className={({ isActive }) => (isActive ? "activo" : "")}>Mapa en vivo</NavLink>
+        <NavLink to="/panel/metricas" className={({ isActive }) => (isActive ? "activo" : "")}>Metricas</NavLink>
         <div className="abajo">
           <div style={{ color: "var(--gris)", fontSize: 12, padding: "0 14px 8px" }}>{getNombre()}</div>
           <a href="/" onClick={() => clearToken()}>Cerrar sesion</a>
@@ -32,8 +37,13 @@ export default function App() {
         <Route path="/" element={<Login />} />
         <Route path="/panel" element={<Layout><Dashboard /></Layout>} />
         <Route path="/panel/conductores" element={<Layout><Conductores /></Layout>} />
+        <Route path="/panel/conductores/:id" element={<Layout><ConductorDetalle /></Layout>} />
         <Route path="/panel/carreras" element={<Layout><CarrerasHoy /></Layout>} />
+        <Route path="/panel/mapa" element={<Layout><MapaVivo /></Layout>} />
+        <Route path="/panel/metricas" element={<Layout><Metricas /></Layout>} />
       </Routes>
     </BrowserRouter>
   );
 }
+
+

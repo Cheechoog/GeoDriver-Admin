@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from "react";
 import { api } from "../api";
+import { Link } from "react-router-dom";
 
 export default function Conductores() {
   const [lista, setLista] = useState([]);
@@ -31,7 +32,7 @@ export default function Conductores() {
         <tbody>
           {lista.map((c) => (
             <tr key={c.id}>
-              <td><b>{c.nombre}</b><br /><span style={{ color: "var(--gris)" }}>{c.telefono}</span></td>
+              <td><Link to={"/panel/conductores/" + c.id} style={{ color: "var(--morado)", fontWeight: 700 }}>{c.nombre}</Link><br /><span style={{ color: "var(--gris)" }}>{c.telefono}</span></td>
               <td>{c.placa || "-"}<br /><span style={{ color: "var(--gris)" }}>{c.colorVehiculo} {c.modeloVehiculo}</span></td>
               <td>{c.rol !== "CONDUCTOR"
                 ? <span className="chip admin">{c.rol}</span> : "Conductor"}</td>
@@ -68,3 +69,4 @@ export default function Conductores() {
     </div>
   );
 }
+
