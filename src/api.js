@@ -53,4 +53,6 @@ export const api = {
     pedir(`${CARRERAS}/api/admin/metricas/horas-pico?dias=${dias}`),
   metricasBarrios: (dias = 30, limite = 10) =>
     pedir(`${CARRERAS}/api/admin/metricas/barrios?dias=${dias}&limite=${limite}`),
+  mapaCalor: (horas = 24) =>
+    pedir(`${CARRERAS}/api/admin/mapa-calor?horas=${horas}`),
 };
