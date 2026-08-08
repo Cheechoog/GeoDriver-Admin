@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, NavLink, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from "react-router-dom";
+import { useState, useEffect } from "react";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Conductores from "./pages/Conductores";
@@ -8,11 +9,35 @@ import MapaVivo from "./pages/MapaVivo";
 import Metricas from "./pages/Metricas";
 import { getToken, clearToken, getNombre } from "./api";
 import "./styles.css";
+
 function Layout({ children }) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const location = useLocation();
+
+  // Cerrar el menú automáticamente al cambiar de ruta en celular
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
+
   if (!getToken()) return <Navigate to="/" replace />;
+
   return (
     <div className="layout">
-      <aside className="sidebar">
+      {/* Botón flotante para abrir menú en móviles */}
+      <button 
+        className="menu-toggle-btn" 
+        onClick={() => setSidebarOpen(!sidebarOpen)}
+        aria-label="Abrir menú"
+      >
+        {sidebarOpen ? "✕" : "☰"}
+      </button>
+
+      {/* Overlay oscuro de fondo cuando se abre el menú en móvil */}
+      {sidebarOpen && (
+        <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)}></div>
+      )}
+
+      <aside className={`sidebar ${sidebarOpen ? "open" : ""}`}>
         <div className="marca">GeoDriver</div>
         <NavLink to="/panel" end className={({ isActive }) => (isActive ? "activo" : "")}>Dashboard</NavLink>
         <NavLink to="/panel/conductores" className={({ isActive }) => (isActive ? "activo" : "")}>Conductores</NavLink>
@@ -24,10 +49,12 @@ function Layout({ children }) {
           <a href="/" onClick={() => clearToken()}>Cerrar sesion</a>
         </div>
       </aside>
+
       <main className="contenido">{children}</main>
     </div>
   );
 }
+
 export default function App() {
   return (
     <BrowserRouter>

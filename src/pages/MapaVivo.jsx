@@ -5,15 +5,18 @@ import "leaflet.heat";
 import { Client } from "@stomp/stompjs";
 import { api, WS_URL } from "../api";
 
-// ══════════════════════════════════════════════════════════
-// MAPA EN VIVO + CALOR — central de despacho tipo Uber:
-//   1) Foto inicial (HTTP GET /en-mapa) al abrir.
-//   2) Tiempo real (WebSocket /topic/ubicaciones) en vivo.
-//   3) Capa de calor de demanda DEBAJO, toggleable.
-// Marcadores por color: verde=DISPONIBLE, morado=OCUPADO.
-// ══════════════════════════════════════════════════════════
-
 const CENTRO_ARMENIA = [4.5339, -75.6811];
+
+function popupHtml(c) {
+  return `
+    <b>${c.nombre}</b><br/>
+    ${c.placa || "sin placa"}<br/>
+    <span style="color:${c.estadoTrabajo === "OCUPADO" ? "#7B6EF6" : "#2ECC71"}">
+      ${c.estadoTrabajo}
+    </span><br/>
+    <small>${c.telefono}</small>
+  `;
+}
 
 function iconoPorEstado(estado) {
   const color = estado === "OCUPADO" ? "#7B6EF6" : "#2ECC71";
@@ -27,17 +30,6 @@ function iconoPorEstado(estado) {
     iconSize: [20, 20],
     iconAnchor: [10, 10],
   });
-}
-
-function popupHtml(c) {
-  return `
-    <b>${c.nombre}</b><br/>
-    ${c.placa || "sin placa"}<br/>
-    <span style="color:${c.estadoTrabajo === "OCUPADO" ? "#7B6EF6" : "#2ECC71"}">
-      ${c.estadoTrabajo}
-    </span><br/>
-    <small>${c.telefono}</small>
-  `;
 }
 
 export default function MapaVivo() {
@@ -89,19 +81,19 @@ export default function MapaVivo() {
     const mapa = L.map("mapa-vivo").setView(CENTRO_ARMENIA, 13);
 
     L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: "© OpenStreetMap © CARTO",
+      attribution: "(c) OpenStreetMap (c) CARTO",
       subdomains: "abcd",
       maxZoom: 20,
     }).addTo(mapa);
     mapaRef.current = mapa;
 
     api.conductoresEnMapa()
-      .then((lista) => reconciliar(lista))
+      .then(reconciliar)
       .catch((e) => console.error("Error foto inicial:", e.message));
 
     const intervaloRefresco = setInterval(() => {
       api.conductoresEnMapa()
-        .then((lista) => reconciliar(lista))
+        .then(reconciliar)
         .catch((e) => console.error("Error refresco mapa:", e.message));
     }, 30000);
 
@@ -120,7 +112,6 @@ export default function MapaVivo() {
         });
       },
       onDisconnect: () => setConectado(false),
-      onStompError: (f) => console.error("STOMP error:", f.headers["message"]),
     });
     cliente.activate();
     clienteRef.current = cliente;
@@ -128,13 +119,14 @@ export default function MapaVivo() {
     return () => {
       clearInterval(intervaloRefresco);
       if (clienteRef.current) clienteRef.current.deactivate();
-      if (mapaRef.current) mapaRef.current.remove();
+      if (mapaRef.current) {
+        mapaRef.current.remove();
+      }
       markersRef.current.clear();
       heatRef.current = null;
     };
   }, []);
 
-  // Cargar zonas SOLO si el calor esta encendido.
   useEffect(() => {
     if (!verDemanda) return;
     setErrorCalor("");
@@ -143,39 +135,43 @@ export default function MapaVivo() {
       .catch((e) => setErrorCalor(e.message));
   }, [verDemanda, horas]);
 
-  // Pintar / quitar la capa de calor.
-  // SIN pane custom: leaflet.heat pinta en el overlayPane normal.
-  // Para que los conductores queden encima, los traemos al frente
-  // con bringToFront() despues de agregar el calor.
   useEffect(() => {
-    const mapa = mapaRef.current;
-    if (!mapa) return;
-
-    if (heatRef.current) {
-      mapa.removeLayer(heatRef.current);
-      heatRef.current = null;
+    if (!verDemanda || zonas.length === 0) {
+      if (heatRef.current) {
+        mapaRef.current.removeLayer(heatRef.current);
+        heatRef.current = null;
+      }
+      return;
     }
 
-    if (!verDemanda || zonas.length === 0) return;
+    // BUSCAMOS EL MÁXIMO REAL DE LA CIUDAD EN ESTE RANGO DE HORAS
+    const maxDemanda = Math.max(...zonas.map((z) => z.intensidad), 1); 
 
-    const max = Math.max(...zonas.map((z) => z.intensidad));
-    const puntos = zonas.map((z) => [z.lat, z.lng, z.intensidad / max]);
+    // LE PASAMOS LA INTENSIDAD CRUDA A LEAFLET SIN HACER MATEMÁTICA RARA
+    const puntosCalor = zonas.map((z) => [z.lat, z.lng, z.intensidad]);
 
-    heatRef.current = L.heatLayer(puntos, {
-      radius: 35,
-      blur: 25,
-      maxZoom: 17,
-      max: 1.0,
-      minOpacity: 0.35,
-      gradient: {
-        0.0: "#2ECC71",
-        0.4: "#F1C40F",
-        0.7: "#E67E22",
-        1.0: "#E74C3C",
-      },
-    }).addTo(mapa);
+    if (!heatRef.current) {
+      heatRef.current = L.heatLayer(puntosCalor, {
+        radius: 20,         // RADIO FIJO de 20px. Evita la "mancha gigante" y los errores gráficos
+        blur: 15,           // Difuminado proporcional
+        max: maxDemanda,    // Leaflet usa esto para saber dónde poner los colores cálidos
+        minOpacity: 0.35,   // Base para que no se pierdan los puntos pequeños
+        maxZoom: 15,        // En zoom 15 los puntos llegan a su tope de intensidad visual
+        gradient: {
+          0.1: "#4a148c",   // Morado (poco servicio)
+          0.3: "#9c27b0",   // Fucsia
+          0.5: "#e53935",   // Rojo (movimiento medio)
+          0.7: "#fb8c00",   // Naranja (caliente)
+          1.0: "#ffeb3b",   // Amarillo (alta saturación de servicios)
+        },
+      }).addTo(mapaRef.current);
+      
+    } else {
+      heatRef.current.setLatLngs(puntosCalor);
+      heatRef.current.setOptions({ max: maxDemanda }); 
+    }
 
-    // Traer los marcadores de conductores al frente del calor.
+    // Asegurar que los conductores siempre se vean por encima del mapa de calor
     for (const marcador of markersRef.current.values()) {
       if (marcador.setZIndexOffset) marcador.setZIndexOffset(1000);
     }
@@ -203,13 +199,13 @@ export default function MapaVivo() {
           color: conectado ? "var(--verde)" : "var(--gris)",
           marginLeft: 8,
         }}>
-          ● {conectado ? "conectado" : "conectando..."} — {enMapa} en el mapa
+          {conectado ? "conectado" : "conectando..."} - {enMapa} en el mapa
         </span>
       </h2>
 
       <div style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 10, fontSize: 13, flexWrap: "wrap" }}>
-        <span><span style={{ color: "#2ECC71" }}>●</span> Disponible</span>
-        <span><span style={{ color: "#7B6EF6" }}>●</span> Ocupado</span>
+        <span><span style={{ color: "#2ECC71" }}>&#9679;</span> Disponible</span>
+        <span><span style={{ color: "#7B6EF6" }}>&#9679;</span> Ocupado</span>
         <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", marginLeft: 8 }}>
           <input
             type="checkbox"
@@ -237,7 +233,7 @@ export default function MapaVivo() {
             <span style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: 8 }}>
               Menor
               <span style={{ width: 90, height: 10, borderRadius: 5, display: "inline-block",
-                background: "linear-gradient(to right, #2ECC71, #F1C40F, #E67E22, #E74C3C)" }}></span>
+                background: "linear-gradient(to right, #4a148c, #9c27b0, #e53935, #fb8c00, #ffeb3b)" }}></span>
               Mayor demanda
             </span>
           </div>

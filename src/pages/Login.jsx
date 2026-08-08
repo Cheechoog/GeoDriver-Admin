@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, setToken } from "../api";
 
@@ -16,7 +16,6 @@ export default function Login() {
       const r = await api.login(telefono.trim(), password);
       setToken(r.token);
       localStorage.setItem("nombre", r.nombre);
-      await api.resumenConductores();
       nav("/panel");
     } catch (err) {
       setError(err.message.includes("permisos")

@@ -1,100 +1,106 @@
-﻿import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import { api } from "../api";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
 export default function ConductorDetalle() {
   const { id } = useParams();
-  const [conductor, setConductor] = useState(null);
+  const navigate = useNavigate();
+  const [detalle, setDetalle] = useState(null);
   const [carreras, setCarreras] = useState([]);
-  const [ganancias, setGanancias] = useState([]);
   const [error, setError] = useState("");
+  const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
-    api.conductorDetalle(id).then(setConductor).catch((e) => setError(e.message));
-    api.carrerasDeConductor(id).then(setCarreras).catch((e) => setError(e.message));
-    api.gananciasDiariasDeConductor(id, 30).then(setGanancias).catch((e) => setError(e.message));
+    let vivo = true;
+    setCargando(true);
+    setError("");
+    api.conductorDetalle(id)
+      .then((d) => { if (vivo) setDetalle(d); })
+      .catch((e) => { if (vivo) setError(e.message); })
+      .finally(() => { if (vivo) setCargando(false); });
+
+    // Las carreras del conductor (puede fallar si la ruta no esta lista;
+    // no rompe el detalle, solo deja la lista vacia).
+    api.carrerasDeConductor(id)
+      .then((cs) => { if (vivo) setCarreras(cs || []); })
+      .catch(() => { if (vivo) setCarreras([]); });
+
+    return () => { vivo = false; };
   }, [id]);
 
-  const cop = (v) => (v == null ? "-" : "$" + Number(v).toLocaleString("es-CO"));
-  const fyh = (f) => (f ? new Date(f).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }) : "-");
-  const diaCorto = (f) => f ? f.slice(5) : "";
+  const cop = (v) => "$" + Number(v || 0).toLocaleString("es-CO");
+  const fecha = (f) => (f ? new Date(f).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }) : "-");
+
+  const volver = () => navigate("/panel/conductores");
+
+  const tarjeta = (titulo, valor, sub, colorValor) => (
+    <div style={{ background: "var(--panel)", border: "1px solid var(--borde)", borderRadius: 12, padding: 16 }}>
+      <div style={{ fontSize: 12, color: "var(--gris)" }}>{titulo}</div>
+      <div style={{ fontSize: 20, fontWeight: 700, color: colorValor || "var(--morado)", marginTop: 4 }}>{valor}</div>
+      {sub && <div style={{ fontSize: 13, color: "var(--gris)", marginTop: 2 }}>{sub}</div>}
+    </div>
+  );
+
+  if (cargando) {
+    return (
+      <div>
+        <button onClick={volver} className="btn-mini btn-morado" style={{ marginBottom: 16 }}>&larr; Volver</button>
+        <div className="aviso">Cargando conductor...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div>
+        <button onClick={volver} className="btn-mini btn-morado" style={{ marginBottom: 16 }}>&larr; Volver</button>
+        <div className="error">{error}</div>
+      </div>
+    );
+  }
 
   return (
     <div>
-      <Link to="/panel/conductores" style={{ color: "var(--morado)", fontSize: 13 }}>&larr; Volver a conductores</Link>
-      <h2 style={{ marginTop: 10 }}>
-        {conductor ? conductor.nombre : "Conductor " + id}
-        {conductor && <span style={{ color: "var(--gris)", fontSize: 15, fontWeight: 400 }}> — {conductor.telefono}</span>}
-      </h2>
-      {error && <div className="error">{error}</div>}
+      <button onClick={volver} className="btn-mini btn-morado" style={{ marginBottom: 16 }}>&larr; Volver a conductores</button>
 
-      {conductor && (
-        <div className="tarjetas">
-          <div className="tarjeta"><div className="titulo">Vehiculo</div>
-            <div className="valor" style={{ fontSize: 18 }}>{conductor.placa}<br />
-              <span style={{ color: "var(--gris)", fontSize: 13, fontWeight: 400 }}>{conductor.colorVehiculo} {conductor.modeloVehiculo}</span></div></div>
-          <div className="tarjeta"><div className="titulo">Nivel</div>
-            <div className="valor" style={{ fontSize: 20 }}>{conductor.nivel}<br />
-              <span style={{ color: "var(--gris)", fontSize: 13, fontWeight: 400 }}>{conductor.puntos} pts - progreso {conductor.progresoNivel ?? 0}%</span></div></div>
-          <div className="tarjeta"><div className="titulo">Carreras completadas</div>
-            <div className="valor">{conductor.carrerasCompletadas}</div></div>
-          <div className="tarjeta"><div className="titulo">Kilometros totales</div>
-            <div className="valor">{Number(conductor.kmTotales).toFixed(1)} km</div></div>
-          <div className="tarjeta"><div className="titulo">Ganancias totales</div>
-            <div className="valor">{cop(conductor.gananciasTotales)}</div></div>
-          <div className="tarjeta"><div className="titulo">Estado</div>
-            <div className="valor" style={{ fontSize: 18 }}>
-              <span className={"chip " + (conductor.activo ? "on" : "off")}>{conductor.activo ? "ACTIVO" : "SUSPENDIDO"}</span></div></div>
-        </div>
-      )}
+      <h2 style={{ marginBottom: 4 }}>{detalle?.nombre || "Conductor"}</h2>
+      <p style={{ color: "var(--gris)", marginBottom: 20 }}>
+        {detalle?.telefono || "-"}
+        {detalle?.rol && detalle.rol !== "CONDUCTOR" ? ` · ${detalle.rol}` : ""}
+      </p>
 
-      <h3 style={{ margin: "8px 0 12px" }}>Ganancias por dia (ultimos 30 dias)</h3>
-      {ganancias.length === 0 ? (
-        <div className="aviso">Sin carreras finalizadas en los ultimos 30 dias.</div>
-      ) : (
-        <div style={{ background: "var(--panel)", border: "1px solid var(--borde)", borderRadius: 14, padding: "18px 10px" }}>
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={ganancias}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#2E2E2E" />
-              <XAxis dataKey="fecha" tickFormatter={diaCorto} stroke="#9E9E9E" fontSize={11} />
-              <YAxis stroke="#9E9E9E" fontSize={11}
-                     tickFormatter={(v) => "$" + (v / 1000) + "k"} />
-              <Tooltip
-                contentStyle={{ background: "#1E1E1E", border: "1px solid #2E2E2E", borderRadius: 10 }}
-                labelStyle={{ color: "#EAEAEA" }}
-                formatter={(v, nombre) => nombre === "ganancias" ? [cop(v), "Ganancias"] : [v, nombre]} />
-              <Bar dataKey="ganancias" fill="#5E35B1" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      )}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, marginBottom: 24 }}>
+        {tarjeta("Vehiculo", detalle?.placa || "Sin placa",
+          `${detalle?.colorVehiculo || ""} ${detalle?.modeloVehiculo || ""}`.trim() || "Sin datos")}
+        {tarjeta("Nivel y puntos", detalle?.nivel || "NOVATO", `${detalle?.puntos || 0} pts`)}
+        {tarjeta("Carreras completadas", detalle?.carrerasCompletadas || 0)}
+        {tarjeta("Kilometros totales", `${Number(detalle?.kmTotales || 0).toFixed(1)} km`)}
+        {tarjeta("Ganancias totales", cop(detalle?.gananciasTotales), null, "#2ecc71")}
+        {tarjeta("Ultima conexion", fecha(detalle?.ultimaConexion), null, "var(--texto)")}
+      </div>
 
-      <h3 style={{ margin: "24px 0 12px" }}>Historial de carreras ({carreras.length})</h3>
+      <h3 style={{ marginBottom: 12, fontSize: 17 }}>Ultimas carreras ({carreras.length})</h3>
       {carreras.length === 0 ? (
-        <div className="aviso">Este conductor no tiene carreras registradas.</div>
+        <div className="aviso">Sin carreras registradas (o la ruta aun no esta disponible).</div>
       ) : (
-        <table>
-          <thead><tr>
-            <th>Orden</th><th>Recogida</th><th>Estado</th><th>Tarifa</th>
-            <th>Km</th><th>Min</th><th>Pago</th><th>Creada</th><th>Finalizada</th>
-          </tr></thead>
-          <tbody>
-            {carreras.map((c) => (
-              <tr key={c.id}>
-                <td>{c.numeroOrden}</td>
-                <td>{c.direccionRecogida}</td>
-                <td><span className={"chip " + (c.estado === "FINALIZADA" ? "on" : c.estado === "CANCELADA" ? "off" : "admin")}>{c.estado}</span></td>
-                <td>{cop(c.tarifa)}</td>
-                <td>{c.distanciaKm ?? "-"}</td>
-                <td>{c.duracionMinutos ?? "-"}</td>
-                <td>{c.metodoPago ?? "-"}</td>
-                <td>{fyh(c.creadaEn)}</td>
-                <td>{fyh(c.finalizadaEn)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-responsive">
+          <table>
+            <thead><tr>
+              <th>Orden</th><th>Estado</th><th>Tarifa</th><th>Km</th><th>Fecha</th>
+            </tr></thead>
+            <tbody>
+              {carreras.slice(0, 30).map((ca, i) => (
+                <tr key={ca.id || i}>
+                  <td data-label="Orden">{ca.numeroOrden || "-"}</td>
+                  <td data-label="Estado">{ca.estado || "-"}</td>
+                  <td data-label="Tarifa">{cop(ca.tarifa)}</td>
+                  <td data-label="Km">{Number(ca.distanciaKm || 0).toFixed(1)}</td>
+                  <td data-label="Fecha">{ca.fechaOriginal || fecha(ca.finalizadaEn || ca.creadaEn)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
