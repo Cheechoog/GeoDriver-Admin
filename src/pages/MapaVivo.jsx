@@ -80,10 +80,14 @@ export default function MapaVivo() {
   useEffect(() => {
     const mapa = L.map("mapa-vivo").setView(CENTRO_ARMENIA, 13);
 
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: "(c) OpenStreetMap (c) CARTO",
-      subdomains: "abcd",
-      maxZoom: 20,
+    // CARTO empezó a exigir clave y estampa "API KEY REQUIRED" sobre
+    // los mosaicos. OpenStreetMap no pide clave ni limita peticiones
+    // — importante porque el panel lo van a mirar varios. Es claro,
+    // así que se oscurece por CSS (ver .mapa-oscuro en styles.css).
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "(c) OpenStreetMap",
+      maxZoom: 19,
+      className: "mapa-oscuro",
     }).addTo(mapa);
     mapaRef.current = mapa;
 

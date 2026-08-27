@@ -1,4 +1,4 @@
-:root { --morado: #5E35B1; --morado-osc: #3D2483; --fondo: #121212; --panel: #1E1E1E; --borde: #2E2E2E; --texto: #EAEAEA; --gris: #9E9E9E; --verde: #2E7D32; --rojo: #C62828; }
+﻿:root { --morado: #5E35B1; --morado-osc: #3D2483; --fondo: #121212; --panel: #1E1E1E; --borde: #2E2E2E; --texto: #EAEAEA; --gris: #9E9E9E; --verde: #2E7D32; --rojo: #C62828; }
 * { box-sizing: border-box; margin: 0; }
 html, body { max-width: 100%; overflow-x: hidden; }
 body { background: var(--fondo); color: var(--texto); font-family: "Segoe UI", system-ui, sans-serif; }
@@ -100,4 +100,10 @@ tr:hover td { background: #232323; }
 @media (max-width: 560px) {
   .cond-card { grid-template-columns: 1fr; gap: 12px; }
   .cond-gestion { align-items: stretch; }
+}
+
+/* Mapa oscuro sin proveedor de pago. OpenStreetMap es claro; este
+   filtro lo invierte y desatura para que combine con el panel. */
+.mapa-oscuro {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.6);
 }
