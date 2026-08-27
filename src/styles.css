@@ -102,8 +102,10 @@ tr:hover td { background: #232323; }
   .cond-gestion { align-items: stretch; }
 }
 
-/* Mapa oscuro sin proveedor de pago. OpenStreetMap es claro; este
-   filtro lo invierte y desatura para que combine con el panel. */
+/* Mapa oscuro tipo Uber/InDrive: fondo parejo y sin protagonismo.
+   El grayscale antes del invert mata los verdes y marrones que
+   quedaban sucios al invertir; el resto lo apaga para que el mapa
+   de calor sea lo único con color en pantalla. */
 .mapa-oscuro {
-  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.6);
+  filter: grayscale(1) invert(1) brightness(0.55) contrast(1.1);
 }
