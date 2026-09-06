@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# --- agregado 6 sep 2026 ---
+# Respaldos manuales del rediseno y salida de docker
+*.bak
+*.bak[0-9]
+*.bak_*
+*.respaldo
+*.save
+respaldo_*/

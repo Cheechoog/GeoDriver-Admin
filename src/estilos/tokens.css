@@ -1,0 +1,73 @@
+/* ============================================================
+   TOKENS — el UNICO archivo con colores.
+   Si un color no esta aca, no existe. Ningun componente ni
+   ninguna pagina debe escribir un hex a mano nunca mas.
+
+   Los valores salen del logo real, medidos sobre el archivo:
+     verde #02E685 · azul de marca #000154
+   ============================================================ */
+
+:root {
+  /* --- Superficies, de mas oscura a mas clara --- */
+  --tinta:        #070C1E;
+  --superficie:   #0F1630;
+  --alta:         #17203F;
+  --hover:        #1E2A50;
+  --linea:        #222D52;
+  --linea-suave:  #1A2342;
+
+  /* --- Marca --- */
+  --acento:       #02E685;
+  --acento-osc:   #00B368;
+  --acento-suave: rgba(2, 230, 133, .13);
+  --sobre-acento: #03170E;
+
+  /* --- Semantica --- */
+  --info:         #3A5BFF;
+  --info-suave:   rgba(90, 123, 255, .15);
+  --peligro:      #E03E52;
+  --peligro-claro:#FF8494;
+  --peligro-suave:rgba(224, 62, 82, .14);
+  --alerta:       #FFB524;
+  --alerta-suave: rgba(255, 181, 36, .14);
+  --placa:        #F5C518;
+  --sobre-placa:  #14100A;
+
+  /* Escala del mapa de calor. No es paleta de marca: es una rampa
+     de lectura de datos, de menos a mas demanda. Va aca igual para
+     que nadie la escriba a mano dentro de un componente. */
+  --calor-1:      #2B1B6B;
+  --calor-2:      #6B3FA0;
+  --calor-3:      #E0455A;
+  --calor-4:      #FB8C00;
+  --calor-5:      #FFEB3B;
+
+  /* --- Texto --- */
+  --texto:        #EDF1FA;
+  --texto-medio:  #AAB5D2;
+  --texto-tenue:  #7E8BAE;
+
+  /* --- Geometria y tipografia --- */
+  --r1: 9px;
+  --r2: 13px;
+  --r3: 20px;
+  --sombra: 0 22px 50px -22px rgba(0, 0, 0, .85);
+  --techo-alto: 62px;
+  --ancho-max: 1560px;
+  --fuente: "Inter", system-ui, "Segoe UI", sans-serif;
+  --fuente-titulo: "Saira Condensed", "Inter", sans-serif;
+
+  /* ---------- COMPATIBILIDAD ----------
+     Nombres viejos apuntando a la paleta nueva. Existen solo
+     mientras quede algun style={{ }} sin limpiar (hoy: MapaVivo
+     y Metricas). Cuando esos dos esten migrados, este bloque
+     entero se borra y nada deberia romperse. */
+  --morado:     var(--info);
+  --morado-osc: #1E2E6B;
+  --fondo:      var(--tinta);
+  --panel:      var(--superficie);
+  --borde:      var(--linea);
+  --gris:       var(--texto-medio);
+  --verde:      var(--acento-osc);
+  --rojo:       var(--peligro);
+}

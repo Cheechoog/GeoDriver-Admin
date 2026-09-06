@@ -1,5 +1,8 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api";
+import Tarjeta from "../componentes/Tarjeta";
+import Mensaje from "../componentes/Mensaje";
+import Cabeza from "../componentes/Cabeza";
 
 export default function Dashboard() {
   const [negocio, setNegocio] = useState(null);
@@ -12,27 +15,29 @@ export default function Dashboard() {
   }, []);
 
   const cop = (v) => "$" + Number(v || 0).toLocaleString("es-CO");
+  const dato = (v) => (v == null ? "-" : v);
 
   return (
     <div>
-      <h2>Dashboard - {negocio?.fecha || "hoy"}</h2>
-      {error && <div className="error">{error}</div>}
+      <Cabeza titulo="Resumen" conteo={negocio?.fecha || "hoy"} />
+      <Mensaje tono="error">{error}</Mensaje>
+
       <div className="tarjetas">
-        <div className="tarjeta"><div className="titulo">Carreras finalizadas hoy</div>
-          <div className="valor">{negocio?.carrerasFinalizadas ?? "-"}</div></div>
-        <div className="tarjeta"><div className="titulo">Ganancias de hoy</div>
-          <div className="valor">{negocio ? cop(negocio.gananciasTotales) : "-"}</div></div>
-        <div className="tarjeta"><div className="titulo">Kilometros de hoy</div>
-          <div className="valor">{negocio ? Number(negocio.kilometrosTotales).toFixed(1) + " km" : "-"}</div></div>
-        <div className="tarjeta"><div className="titulo">Conductores registrados</div>
-          <div className="valor">{flota?.totalRegistrados ?? "-"}</div></div>
-        <div className="tarjeta"><div className="titulo">Activos</div>
-          <div className="valor">{flota?.activos ?? "-"}</div></div>
-        <div className="tarjeta"><div className="titulo">En linea</div>
-          <div className="valor">{flota?.enLinea ?? "-"}</div></div>
+        <Tarjeta titulo="Ganancias de hoy" tono="plata"
+          valor={negocio ? cop(negocio.gananciasTotales) : "-"} />
+        <Tarjeta titulo="Carreras finalizadas"
+          valor={dato(negocio?.carrerasFinalizadas)} />
+        <Tarjeta titulo="Kilometros de hoy"
+          valor={negocio ? Number(negocio.kilometrosTotales).toFixed(1) + " km" : "-"} />
+        <Tarjeta titulo="Conductores registrados"
+          valor={dato(flota?.totalRegistrados)}
+          nota={flota ? `${flota.activos ?? 0} con acceso activo` : null} />
+        <Tarjeta titulo="En linea ahora" valor={dato(flota?.enLinea)} />
       </div>
-      <p style={{ color: "var(--gris)", fontSize: 13 }}>
-        Los totales del dia se calculan sobre las carreras sincronizadas por los conductores.
+
+      <p className="parrafo">
+        Los totales del dia se calculan sobre las carreras que los conductores
+        ya sincronizaron desde la app.
       </p>
     </div>
   );

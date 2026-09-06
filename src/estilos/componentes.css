@@ -1,0 +1,539 @@
+/* ============================================================
+   COMPONENTES — piezas reutilizables.
+   Cada bloque de aca tiene su .jsx en src/componentes/.
+   Si vas a escribir un estilo en linea en una pagina, el estilo
+   probablemente falta aca.
+   ============================================================ */
+
+/* ---------- Boton ---------- */
+.btn,
+.btn-principal, .btn-sec, .btn-info, .btn-peligro {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--r2);
+  cursor: pointer;
+  transition: filter .14s, background .14s, border-color .14s;
+  white-space: nowrap;
+}
+.btn:hover, .btn-principal:hover, .btn-sec:hover,
+.btn-info:hover, .btn-peligro:hover { filter: brightness(1.09); }
+.btn:disabled, .btn-principal:disabled, .btn-sec:disabled,
+.btn-info:disabled, .btn-peligro:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  filter: none;
+}
+
+.btn-principal { background: var(--acento); color: var(--sobre-acento); }
+.btn-sec       { background: var(--alta); color: var(--texto); border: 1px solid var(--linea); }
+.btn-sec:hover { background: var(--hover); filter: none; }
+.btn-info      { background: var(--info); color: #fff; }
+.btn-peligro   { background: var(--peligro-suave); color: var(--peligro-claro); border: 1px solid rgba(224,62,82,.32); }
+.btn-peligro:hover { background: var(--peligro); color: #fff; filter: none; }
+
+.btn-mini   { padding: 7px 13px; font-size: 13.5px; border-radius: var(--r1); }
+.btn-bloque { width: 100%; }
+
+/* ---------- Chip ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.chip-punto::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip-ok     { background: var(--acento-suave);  color: var(--acento); }
+.chip-mal    { background: var(--peligro-suave); color: var(--peligro-claro); }
+.chip-espera { background: var(--alerta-suave);  color: var(--alerta); }
+.chip-info   { background: var(--info-suave);    color: var(--info); }
+.chip-neutro { background: var(--alta);          color: var(--texto-medio); }
+
+/* ---------- Tarjeta de cifra ---------- */
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.tarjeta {
+  background: var(--superficie);
+  border: 1px solid var(--linea-suave);
+  border-radius: var(--r3);
+  padding: 16px 18px;
+}
+.tarjeta .titulo { color: var(--texto-tenue); font-size: 13.5px; margin-bottom: 5px; }
+.tarjeta .valor {
+  font-family: var(--fuente-titulo);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--texto);
+}
+.tarjeta .nota { margin-top: 5px; font-size: 13px; color: var(--texto-tenue); }
+.tarjeta .valor.plata  { color: var(--acento); }
+.tarjeta .valor.tenue  { color: var(--texto-medio); font-size: 22px; }
+
+/* ---------- Tabla ---------- */
+.tabla-caja {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  background: var(--superficie);
+  border: 1px solid var(--linea-suave);
+  border-radius: var(--r3);
+  margin-bottom: 20px;
+  -webkit-overflow-scrolling: touch;
+}
+.tabla-caja table { width: 100%; border-collapse: collapse; }
+.tabla-caja th {
+  background: var(--tinta);
+  color: var(--texto-medio);
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--linea-suave);
+}
+.tabla-caja td {
+  padding: 14px 16px;
+  border-top: 1px solid var(--linea-suave);
+  font-size: 14.5px;
+  vertical-align: middle;
+}
+.tabla-caja tbody tr:first-child td { border-top: none; }
+.tabla-caja tbody tr:hover td { background: var(--alta); }
+.tabla-caja .sec {
+  display: block;
+  color: var(--texto-tenue);
+  font-size: 12.5px;
+  word-break: break-all;
+}
+
+/* ---------- Aviso ---------- */
+.mensaje {
+  border-radius: var(--r2);
+  padding: 11px 15px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mensaje-error  { background: var(--peligro-suave); color: var(--peligro-claro); border: 1px solid rgba(224,62,82,.3); }
+.mensaje-ok     { background: var(--acento-suave);  color: var(--acento);        border: 1px solid rgba(2,230,133,.28); }
+.mensaje-alerta { background: var(--alerta-suave);  color: var(--alerta);        border: 1px solid rgba(255,181,36,.3); }
+.mensaje .btn-sec { margin-left: auto; }
+.mensaje b { font-weight: 700; }
+
+/* Alias: varias paginas todavia escriben className="error" suelto. */
+.error {
+  background: var(--peligro-suave);
+  color: var(--peligro-claro);
+  border: 1px solid rgba(224, 62, 82, .3);
+  border-radius: var(--r2);
+  padding: 11px 15px;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+/* ---------- Estado vacio ---------- */
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 62px 24px;
+  background: var(--superficie);
+  border: 1px dashed var(--linea);
+  border-radius: var(--r3);
+}
+.vacio h3 { font-size: 21px; margin-bottom: 6px; }
+.vacio p { color: var(--texto-medio); max-width: 44ch; margin-bottom: 18px; }
+/* Alias del nombre viejo. */
+.aviso { color: var(--texto-medio); padding: 28px; text-align: center;
+  background: var(--superficie); border: 1px dashed var(--linea); border-radius: var(--r3); }
+
+/* ---------- Modal ---------- */
+.modal-fondo {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 7, 18, .72);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+  padding: 20px;
+}
+.modal {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--r3);
+  padding: 24px;
+  max-width: 400px;
+  width: 100%;
+  box-shadow: var(--sombra);
+}
+.modal h3 { margin-bottom: 8px; }
+.modal p { font-size: 14px; color: var(--texto-medio); line-height: 1.55; margin-bottom: 22px; }
+.modal-botones { display: flex; gap: 10px; justify-content: flex-end; }
+
+/* ---------- Tarjeta de conductor ---------- */
+.cond-card {
+  position: relative;
+  background: var(--superficie);
+  border: 1px solid var(--linea-suave);
+  border-radius: var(--r3);
+  padding: 17px 20px 17px 24px;
+  margin-bottom: 11px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.45fr 1fr 1fr 1.35fr;
+  gap: 18px;
+  align-items: start;
+  transition: border-color .15s;
+}
+.cond-card:hover { border-color: var(--linea); }
+/* Barra de estado al filo izquierdo: con 60 conductores en
+   pantalla el estado se escanea sin leer una palabra. */
+.cond-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--texto-tenue);
+}
+.cond-card.es-ok::before   { background: var(--acento); }
+.cond-card.es-mal::before  { background: var(--peligro); }
+.cond-card.es-espera::before { background: var(--alerta); }
+.cond-card.es-jefe::before { background: var(--info); }
+
+.cond-col { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cond-nombre { font-size: 17px; font-weight: 600; letter-spacing: -.01em; color: var(--texto); }
+.cond-nombre:hover { color: var(--acento); }
+.cond-dato { font-size: 14px; color: var(--texto-medio); }
+.cond-dato b { color: var(--texto); font-weight: 600; }
+.cond-dato b.plata { color: var(--acento); }
+
+.cond-gestion {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  background: var(--tinta);
+  border: 1px solid var(--linea-suave);
+  padding: 13px;
+  border-radius: var(--r2);
+}
+.cond-gestion .titulo {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--texto-tenue);
+}
+.cond-gestion input, .cond-gestion select { padding: 9px 12px; font-size: 14px; }
+.cond-gestion .fila { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.cond-gestion .fila input[type="number"] { width: 84px; }
+.cond-gestion .divisor { height: 1px; background: var(--linea-suave); }
+.cond-sin-acciones {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--texto-tenue);
+  font-size: 13.5px;
+  background: var(--tinta);
+  border: 1px dashed var(--linea);
+  border-radius: var(--r2);
+  padding: 16px;
+}
+
+/* Placa amarilla: un administrador reconoce a su conductor por la
+   placa antes que por el nombre. */
+.placa {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  align-self: flex-start;
+  margin-top: 4px;
+  background: var(--placa);
+  color: var(--sobre-placa);
+  font-family: var(--fuente-titulo);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: .05em;
+  padding: 3px 9px;
+  border-radius: 5px;
+}
+.placa i { font-style: normal; font-weight: 500; opacity: .7; letter-spacing: 0; }
+
+/* ---------- Barra de acciones ---------- */
+.barra-acciones { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.barra-acciones .cuenta { color: var(--texto-tenue); font-size: 14px; }
+.barra-acciones select { width: auto; min-width: 190px; }
+
+/* ---------- Segmento (selector de periodo) ---------- */
+.seg {
+  display: inline-flex;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 99px;
+  padding: 3px;
+  flex-wrap: wrap;
+}
+.seg button {
+  padding: 7px 15px;
+  border: none;
+  border-radius: 99px;
+  background: none;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--texto-medio);
+  cursor: pointer;
+}
+.seg button:hover { color: var(--texto); }
+.seg button.activo { background: var(--acento); color: var(--sobre-acento); }
+
+/* ---------- Graficos ---------- */
+.grafico-bloque { margin-bottom: 26px; }
+.grafico-bloque h3 { margin-bottom: 10px; }
+
+/* ---------- Menu del usuario ---------- */
+.usuario { position: relative; }
+.usuario .disparador {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 99px;
+  padding: 3px 11px 3px 3px;
+  cursor: pointer;
+  color: var(--texto-medio);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.usuario .disparador:hover { background: var(--alta); color: var(--texto); }
+.usuario .flecha {
+  width: 7px; height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform .15s;
+}
+.usuario[data-abierto="si"] .flecha { transform: translateY(1px) rotate(225deg); }
+
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 216px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--r2);
+  box-shadow: var(--sombra);
+  padding: 6px;
+  z-index: 80;
+}
+.menu .quien {
+  padding: 9px 11px 11px;
+  border-bottom: 1px solid var(--linea-suave);
+  margin-bottom: 6px;
+}
+.menu .quien b { display: block; font-size: 14.5px; font-weight: 600; }
+.menu .quien small { color: var(--texto-tenue); font-size: 12.5px; }
+
+.menu a, .menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border: none;
+  border-radius: var(--r1);
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--texto-medio);
+  text-align: left;
+  cursor: pointer;
+}
+.menu a:hover, .menu button:hover { background: var(--alta); color: var(--texto); }
+.menu .salir { color: var(--peligro-claro); }
+.menu .salir:hover { background: var(--peligro-suave); color: var(--peligro-claro); }
+.menu .separador { height: 1px; background: var(--linea-suave); margin: 6px 0; }
+
+/* Empresas y Metricas no caben en la barra de abajo del celular, asi
+   que viven aca. En escritorio ya estan en las pestanas de arriba y
+   repetirlas seria ruido. */
+.menu .solo-celular { display: none; }
+.grafico {
+  background: var(--superficie);
+  border: 1px solid var(--linea-suave);
+  border-radius: var(--r3);
+  padding: 18px 10px;
+}
+
+/* ---------- Mapa en vivo ---------- */
+.mapa-caja {
+  height: clamp(320px, 66vh, 620px);
+  border-radius: var(--r3);
+  border: 1px solid var(--linea-suave);
+  overflow: hidden;
+}
+.leyenda {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+  color: var(--texto-medio);
+}
+.leyenda label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.leyenda input[type="checkbox"] { width: 16px; height: 16px; }
+.punto-leyenda { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.punto-leyenda.libre   { background: var(--acento); }
+.punto-leyenda.ocupado { background: var(--info); }
+
+.escala-calor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--texto-tenue);
+}
+.escala-calor .rampa {
+  width: 96px;
+  height: 9px;
+  border-radius: 5px;
+  display: inline-block;
+  background: linear-gradient(to right,
+    var(--calor-1), var(--calor-2), var(--calor-3), var(--calor-4), var(--calor-5));
+}
+
+/* Punto del conductor sobre el mapa. Antes el HTML del marcador
+   traia el color y el borde escritos dentro de un template literal. */
+.pin { width: 20px; height: 20px; border-radius: 50%;
+  border: 3px solid #fff; box-shadow: 0 0 6px rgba(0, 0, 0, .5); }
+
+/* ---------- Mapa ---------- */
+/* El grayscale antes del invert mata los verdes y marrones que quedaban
+   sucios al invertir. El brillo subio de .55 a .68: al .55 las calles
+   casi no se distinguian, sobre todo en celular. */
+.mapa-oscuro { filter: grayscale(1) invert(1) brightness(.68) contrast(1.06); }
+
+/* Leaflet trae sus controles en blanco de fabrica: sobre el panel
+   oscuro quedaban tres parches claros (zoom y atribucion). El
+   !important es necesario porque su hoja se carga despues. */
+.leaflet-container { background: var(--tinta) !important; font-family: var(--fuente) !important; }
+
+.leaflet-bar, .leaflet-bar a {
+  background: rgba(15, 22, 48, .94) !important;
+  color: var(--texto) !important;
+  border-color: var(--linea) !important;
+  box-shadow: none !important;
+}
+.leaflet-bar a:hover { background: var(--hover) !important; }
+.leaflet-bar a:first-child { border-radius: var(--r1) var(--r1) 0 0 !important; }
+.leaflet-bar a:last-child { border-radius: 0 0 var(--r1) var(--r1) !important; }
+.leaflet-touch .leaflet-bar a { width: 34px !important; height: 34px !important; line-height: 34px !important; }
+
+.leaflet-control-attribution {
+  background: rgba(7, 12, 30, .82) !important;
+  color: var(--texto-tenue) !important;
+  font-size: 10.5px !important;
+  padding: 2px 7px !important;
+  border-radius: var(--r1) 0 0 0 !important;
+}
+.leaflet-control-attribution a { color: var(--texto-medio) !important; }
+.leaflet-control-attribution svg { display: none; }
+
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  background: var(--superficie) !important;
+  color: var(--texto) !important;
+  border: 1px solid var(--linea);
+  box-shadow: var(--sombra) !important;
+}
+.leaflet-popup-content-wrapper { border-radius: var(--r2) !important; }
+.leaflet-popup-content { margin: 12px 14px !important; font-size: 13.5px; line-height: 1.5; }
+.leaflet-popup-close-button { color: var(--texto-tenue) !important; }
+
+/* ============================================================
+   RESPONSIVE DE COMPONENTES
+   ============================================================ */
+@media (max-width: 1100px) {
+  .cond-card { grid-template-columns: 1fr 1fr; }
+  .cond-card .cond-gestion, .cond-card .cond-sin-acciones { grid-column: 1 / -1; }
+}
+
+@media (max-width: 820px) {
+  .cond-card { grid-template-columns: 1fr; gap: 14px; padding: 16px 16px 16px 20px; }
+  .tarjetas { grid-template-columns: 1fr 1fr; }
+
+  /* Tablas convertidas en tarjetas. El data-label lo pone solo el
+     componente Tabla a partir de las columnas: no hay que escribirlo
+     a mano en ninguna celda. */
+  .tabla-caja { background: none; border: none; border-radius: 0; overflow: visible; }
+  .tabla-caja thead { display: none; }
+  .tabla-caja tbody tr {
+    display: block;
+    background: var(--superficie);
+    border: 1px solid var(--linea-suave);
+    border-radius: var(--r2);
+    padding: 6px 14px;
+    margin-bottom: 10px;
+  }
+  .tabla-caja tbody tr:hover td { background: transparent; }
+  .tabla-caja td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 9px 0;
+    border-top: 1px solid var(--linea-suave);
+    text-align: right;
+  }
+  .tabla-caja tbody tr td:first-child { border-top: none; }
+  .tabla-caja td::before {
+    content: attr(data-label);
+    color: var(--texto-tenue);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    flex-shrink: 0;
+  }
+  .tabla-caja td:empty { display: none; }
+  .tabla-caja .sec { text-align: right; }
+}
+
+@media (max-width: 820px) {
+  /* En celular el mapa se ajusta a lo que queda de pantalla, para que
+     su borde inferior y la atribucion no queden debajo de las pestanas. */
+  .mapa-caja { height: calc(100dvh - 300px); min-height: 320px; }
+  .leyenda { gap: 12px; font-size: 13px; }
+}
+
+@media (max-width: 420px) {
+  .tarjetas { grid-template-columns: 1fr; }
+}

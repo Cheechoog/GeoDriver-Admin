@@ -1,42 +1,50 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api";
+import Tabla from "../componentes/Tabla";
+import Chip from "../componentes/Chip";
+import Mensaje from "../componentes/Mensaje";
+import Cabeza from "../componentes/Cabeza";
+import Vacio from "../componentes/Vacio";
 
 export default function CarrerasHoy() {
   const [lista, setLista] = useState([]);
   const [error, setError] = useState("");
 
-  useEffect(() => { api.carrerasHoy().then(setLista).catch((e) => setError(e.message)); }, []);
+  useEffect(() => {
+    api.carrerasHoy().then(setLista).catch((e) => setError(e.message));
+  }, []);
 
   const cop = (v) => (v == null ? "-" : "$" + Number(v).toLocaleString("es-CO"));
-  const hora = (f) => (f ? new Date(f).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }) : "-");
+  const hora = (f) =>
+    f ? new Date(f).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }) : "-";
+
+  const tonoEstado = (e) =>
+    e === "FINALIZADA" ? "ok" : e === "CANCELADA" ? "mal" : "info";
+
+  const columnas = [
+    { t: "Orden",     r: (c) => c.numeroOrden },
+    { t: "Conductor", r: (c) => c.conductorId },
+    { t: "Recogida",  r: (c) => c.direccionRecogida },
+    { t: "Estado",    r: (c) => <Chip tono={tonoEstado(c.estado)}>{c.estado}</Chip> },
+    { t: "Tarifa",    r: (c) => cop(c.tarifa) },
+    { t: "Km",        r: (c) => c.distanciaKm ?? "-" },
+    { t: "Min",       r: (c) => c.duracionMinutos ?? "-" },
+    { t: "Creada",    r: (c) => hora(c.creadaEn) },
+    { t: "Finalizada",r: (c) => hora(c.finalizadaEn) },
+  ];
 
   return (
     <div>
-      <h2>Carreras de hoy ({lista.length})</h2>
-      {error && <div className="error">{error}</div>}
-      {lista.length === 0 && !error && <div className="aviso">Sin carreras registradas hoy todavia.</div>}
-      {lista.length > 0 && (
-        <table>
-          <thead><tr>
-            <th>Orden</th><th>Conductor ID</th><th>Recogida</th><th>Estado</th>
-            <th>Tarifa</th><th>Km</th><th>Min</th><th>Creada</th><th>Finalizada</th>
-          </tr></thead>
-          <tbody>
-            {lista.map((c) => (
-              <tr key={c.id}>
-                <td>{c.numeroOrden}</td>
-                <td>{c.conductorId}</td>
-                <td>{c.direccionRecogida}</td>
-                <td><span className={"chip " + (c.estado === "FINALIZADA" ? "on" : c.estado === "CANCELADA" ? "off" : "admin")}>{c.estado}</span></td>
-                <td>{cop(c.tarifa)}</td>
-                <td>{c.distanciaKm ?? "-"}</td>
-                <td>{c.duracionMinutos ?? "-"}</td>
-                <td>{hora(c.creadaEn)}</td>
-                <td>{hora(c.finalizadaEn)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <Cabeza titulo="Carreras de hoy" conteo={lista.length} />
+      <Mensaje tono="error">{error}</Mensaje>
+
+      {lista.length === 0 && !error ? (
+        <Vacio
+          titulo="Todavia no hay carreras hoy"
+          texto="Aparecen aca apenas un conductor cierre la primera desde la app."
+        />
+      ) : (
+        <Tabla columnas={columnas} filas={lista} clave={(c) => c.id} />
       )}
     </div>
   );

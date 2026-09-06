@@ -3,33 +3,28 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "leaflet.heat";
 import { Client } from "@stomp/stompjs";
-import { api, WS_URL } from "../api";
+import { api, WS_URL, getEmpresaVista } from "../api";
+import { tokens } from "../estilos/tokens.js";
+import Segmento from "../componentes/Segmento";
+import Chip from "../componentes/Chip";
+import Mensaje from "../componentes/Mensaje";
+import Cabeza from "../componentes/Cabeza";
+
+// OJO al tocar este archivo: acá viven el WebSocket (STOMP) y Leaflet.
+// El refactor visual NO cambió nada de la lógica de conexión, del
+// reconciliado de marcadores ni del ciclo de vida del mapa. Lo único
+// que se movió fueron los colores, que antes estaban escritos a mano
+// dentro del componente y ahora salen de tokens.css.
 
 const CENTRO_ARMENIA = [4.5339, -75.6811];
 
-function popupHtml(c) {
+function popupHtml(c, color) {
   return `
     <b>${c.nombre}</b><br/>
     ${c.placa || "sin placa"}<br/>
-    <span style="color:${c.estadoTrabajo === "OCUPADO" ? "#7B6EF6" : "#2ECC71"}">
-      ${c.estadoTrabajo}
-    </span><br/>
+    <span style="color:${color}">${c.estadoTrabajo}</span><br/>
     <small>${c.telefono}</small>
   `;
-}
-
-function iconoPorEstado(estado) {
-  const color = estado === "OCUPADO" ? "#7B6EF6" : "#2ECC71";
-  return L.divIcon({
-    className: "",
-    html: `<div style="
-      background:${color};
-      width:20px;height:20px;border-radius:50%;
-      border:3px solid white;box-shadow:0 0 6px rgba(0,0,0,.5);
-    "></div>`,
-    iconSize: [20, 20],
-    iconAnchor: [10, 10],
-  });
 }
 
 export default function MapaVivo() {
@@ -45,28 +40,42 @@ export default function MapaVivo() {
   const [zonas, setZonas] = useState([]);
   const [errorCalor, setErrorCalor] = useState("");
 
-  function pintar(c) {
-    if (c.latitud == null || c.longitud == null) return;
+  // Se leen una vez por render; getComputedStyle no es gratis y esto
+  // se llama por cada marcador que se pinta.
+  const c = tokens();
+  const colorDe = (estado) => (estado === "OCUPADO" ? c.info : c.acento);
+
+  function iconoPorEstado(estado) {
+    return L.divIcon({
+      className: "",
+      html: `<div class="pin" style="background:${colorDe(estado)}"></div>`,
+      iconSize: [20, 20],
+      iconAnchor: [10, 10],
+    });
+  }
+
+  function pintar(cd) {
+    if (cd.latitud == null || cd.longitud == null) return;
     const mapa = mapaRef.current;
     if (!mapa) return;
 
-    let marcador = markersRef.current.get(c.id);
+    let marcador = markersRef.current.get(cd.id);
     if (marcador) {
-      marcador.setLatLng([c.latitud, c.longitud]);
-      marcador.setIcon(iconoPorEstado(c.estadoTrabajo));
-      marcador.setPopupContent(popupHtml(c));
+      marcador.setLatLng([cd.latitud, cd.longitud]);
+      marcador.setIcon(iconoPorEstado(cd.estadoTrabajo));
+      marcador.setPopupContent(popupHtml(cd, colorDe(cd.estadoTrabajo)));
     } else {
-      marcador = L.marker([c.latitud, c.longitud], {
-        icon: iconoPorEstado(c.estadoTrabajo),
+      marcador = L.marker([cd.latitud, cd.longitud], {
+        icon: iconoPorEstado(cd.estadoTrabajo),
         zIndexOffset: 1000,
-      }).addTo(mapa).bindPopup(popupHtml(c));
-      markersRef.current.set(c.id, marcador);
+      }).addTo(mapa).bindPopup(popupHtml(cd, colorDe(cd.estadoTrabajo)));
+      markersRef.current.set(cd.id, marcador);
     }
     setEnMapa(markersRef.current.size);
   }
 
   function reconciliar(lista) {
-    const idsFrescos = new Set(lista.map((c) => c.id));
+    const idsFrescos = new Set(lista.map((x) => x.id));
     for (const [id, marcador] of markersRef.current.entries()) {
       if (!idsFrescos.has(id)) {
         marcador.remove();
@@ -81,9 +90,9 @@ export default function MapaVivo() {
     const mapa = L.map("mapa-vivo").setView(CENTRO_ARMENIA, 13);
 
     // CARTO empezó a exigir clave y estampa "API KEY REQUIRED" sobre
-    // los mosaicos. OpenStreetMap no pide clave ni limita peticiones
-    // — importante porque el panel lo van a mirar varios. Es claro,
-    // así que se oscurece por CSS (ver .mapa-oscuro en styles.css).
+    // los mosaicos. OpenStreetMap no pide clave ni limita peticiones,
+    // importante porque el panel lo van a mirar varios. Es claro, así
+    // que se oscurece por CSS (ver .mapa-oscuro en componentes.css).
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "(c) OpenStreetMap",
       maxZoom: 19,
@@ -91,12 +100,12 @@ export default function MapaVivo() {
     }).addTo(mapa);
     mapaRef.current = mapa;
 
-    api.conductoresEnMapa()
+    api.conductoresEnMapa(getEmpresaVista())
       .then(reconciliar)
       .catch((e) => console.error("Error foto inicial:", e.message));
 
     const intervaloRefresco = setInterval(() => {
-      api.conductoresEnMapa()
+      api.conductoresEnMapa(getEmpresaVista())
         .then(reconciliar)
         .catch((e) => console.error("Error refresco mapa:", e.message));
     }, 30000);
@@ -108,8 +117,7 @@ export default function MapaVivo() {
         setConectado(true);
         cliente.subscribe("/topic/ubicaciones", (msg) => {
           try {
-            const c = JSON.parse(msg.body);
-            pintar(c);
+            pintar(JSON.parse(msg.body));
           } catch (e) {
             console.error("Mensaje WS invalido:", e);
           }
@@ -123,9 +131,7 @@ export default function MapaVivo() {
     return () => {
       clearInterval(intervaloRefresco);
       if (clienteRef.current) clienteRef.current.deactivate();
-      if (mapaRef.current) {
-        mapaRef.current.remove();
-      }
+      if (mapaRef.current) mapaRef.current.remove();
       markersRef.current.clear();
       heatRef.current = null;
     };
@@ -134,9 +140,7 @@ export default function MapaVivo() {
   useEffect(() => {
     if (!verDemanda) return;
     setErrorCalor("");
-    api.mapaCalor(horas)
-      .then(setZonas)
-      .catch((e) => setErrorCalor(e.message));
+    api.mapaCalor(horas).then(setZonas).catch((e) => setErrorCalor(e.message));
   }, [verDemanda, horas]);
 
   useEffect(() => {
@@ -148,108 +152,96 @@ export default function MapaVivo() {
       return;
     }
 
-    // BUSCAMOS EL MÁXIMO REAL DE LA CIUDAD EN ESTE RANGO DE HORAS
-    const maxDemanda = Math.max(...zonas.map((z) => z.intensidad), 1); 
-
-    // LE PASAMOS LA INTENSIDAD CRUDA A LEAFLET SIN HACER MATEMÁTICA RARA
+    // Máximo real de la ciudad en este rango de horas. Leaflet lo usa
+    // para saber dónde poner los colores cálidos.
+    const maxDemanda = Math.max(...zonas.map((z) => z.intensidad), 1);
     const puntosCalor = zonas.map((z) => [z.lat, z.lng, z.intensidad]);
 
     if (!heatRef.current) {
       heatRef.current = L.heatLayer(puntosCalor, {
-        radius: 20,         // RADIO FIJO de 20px. Evita la "mancha gigante" y los errores gráficos
-        blur: 15,           // Difuminado proporcional
-        max: maxDemanda,    // Leaflet usa esto para saber dónde poner los colores cálidos
-        minOpacity: 0.35,   // Base para que no se pierdan los puntos pequeños
-        maxZoom: 15,        // En zoom 15 los puntos llegan a su tope de intensidad visual
+        radius: 20,        // Radio fijo: evita la mancha gigante
+        blur: 15,
+        max: maxDemanda,
+        minOpacity: 0.35,  // Para que no se pierdan los puntos chicos
+        maxZoom: 15,
         gradient: {
-          0.1: "#4a148c",   // Morado (poco servicio)
-          0.3: "#9c27b0",   // Fucsia
-          0.5: "#e53935",   // Rojo (movimiento medio)
-          0.7: "#fb8c00",   // Naranja (caliente)
-          1.0: "#ffeb3b",   // Amarillo (alta saturación de servicios)
+          0.1: c.calor[0],
+          0.3: c.calor[1],
+          0.5: c.calor[2],
+          0.7: c.calor[3],
+          1.0: c.calor[4],
         },
       }).addTo(mapaRef.current);
-      
     } else {
       heatRef.current.setLatLngs(puntosCalor);
-      heatRef.current.setOptions({ max: maxDemanda }); 
+      heatRef.current.setOptions({ max: maxDemanda });
     }
 
-    // Asegurar que los conductores siempre se vean por encima del mapa de calor
+    // Los conductores siempre por encima del mapa de calor.
     for (const marcador of markersRef.current.values()) {
       if (marcador.setZIndexOffset) marcador.setZIndexOffset(1000);
     }
   }, [verDemanda, zonas]);
 
-  const botonHoras = (h, txt) => (
-    <button onClick={() => setHoras(h)}
-      style={{ padding: "6px 12px", marginRight: 6, fontSize: 12,
-        cursor: "pointer",
-        background: horas === h ? "var(--morado)" : "var(--panel)",
-        color: horas === h ? "white" : "var(--gris)",
-        border: "1px solid var(--borde)", borderRadius: 6 }}>
-      {txt}
-    </button>
-  );
-
   const totalServicios = zonas.reduce((s, z) => s + z.intensidad, 0);
 
   return (
     <div>
-      <h2>
-        Central de despacho{" "}
-        <span style={{
-          fontSize: 13,
-          color: conectado ? "var(--verde)" : "var(--gris)",
-          marginLeft: 8,
-        }}>
-          {conectado ? "conectado" : "conectando..."} - {enMapa} en el mapa
-        </span>
-      </h2>
+      <Cabeza
+        titulo="Central de despacho"
+        acciones={
+          <>
+            <Chip tono={conectado ? "ok" : "espera"}>
+              {conectado ? "Conectado" : "Conectando..."}
+            </Chip>
+            <Chip tono="neutro" punto={false}>{enMapa} en el mapa</Chip>
+          </>
+        }
+      />
 
-      <div style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 10, fontSize: 13, flexWrap: "wrap" }}>
-        <span><span style={{ color: "#2ECC71" }}>&#9679;</span> Disponible</span>
-        <span><span style={{ color: "#7B6EF6" }}>&#9679;</span> Ocupado</span>
-        <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", marginLeft: 8 }}>
+      <div className="leyenda">
+        <span><i className="punto-leyenda libre" /> Disponible</span>
+        <span><i className="punto-leyenda ocupado" /> Ocupado</span>
+        <label>
           <input
             type="checkbox"
             checked={verDemanda}
             onChange={(e) => setVerDemanda(e.target.checked)}
-            style={{ cursor: "pointer" }}
           />
           Ver demanda
         </label>
       </div>
 
       {verDemanda && (
-        <div style={{ marginBottom: 10 }}>
-          <div style={{ marginBottom: 8 }}>
-            {botonHoras(3, "3h")}
-            {botonHoras(12, "12h")}
-            {botonHoras(24, "24h")}
-            {botonHoras(168, "7 dias")}
-            {botonHoras(720, "30 dias")}
+        <>
+          <div className="barra-acciones">
+            <Segmento
+              etiqueta="Rango de horas"
+              valor={horas}
+              alCambiar={setHoras}
+              opciones={[
+                { v: 3, t: "3h" },
+                { v: 12, t: "12h" },
+                { v: 24, t: "24h" },
+                { v: 168, t: "7 dias" },
+                { v: 720, t: "30 dias" },
+              ]}
+            />
           </div>
-          {errorCalor && <div className="error">{errorCalor}</div>}
-          <div style={{ display: "flex", gap: 16, alignItems: "center", fontSize: 12, color: "var(--gris)", flexWrap: "wrap" }}>
-            <span>Zonas: <b style={{ color: "var(--texto)" }}>{zonas.length}</b></span>
-            <span>Servicios: <b style={{ color: "var(--texto)" }}>{totalServicios}</b></span>
-            <span style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: 8 }}>
-              Menor
-              <span style={{ width: 90, height: 10, borderRadius: 5, display: "inline-block",
-                background: "linear-gradient(to right, #4a148c, #9c27b0, #e53935, #fb8c00, #ffeb3b)" }}></span>
-              Mayor demanda
+
+          <Mensaje tono="error">{errorCalor}</Mensaje>
+
+          <div className="leyenda">
+            <span>Zonas: <b>{zonas.length}</b></span>
+            <span>Servicios: <b>{totalServicios}</b></span>
+            <span className="escala-calor">
+              Menor <i className="rampa" /> Mayor demanda
             </span>
           </div>
-        </div>
+        </>
       )}
 
-      <div id="mapa-vivo" style={{
-        height: "70vh",
-        borderRadius: 14,
-        border: "1px solid var(--borde)",
-        overflow: "hidden",
-      }} />
+      <div id="mapa-vivo" className="mapa-caja" />
     </div>
   );
 }

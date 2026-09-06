@@ -1,111 +1,18 @@
-﻿:root { --morado: #5E35B1; --morado-osc: #3D2483; --fondo: #121212; --panel: #1E1E1E; --borde: #2E2E2E; --texto: #EAEAEA; --gris: #9E9E9E; --verde: #2E7D32; --rojo: #C62828; }
-* { box-sizing: border-box; margin: 0; }
-html, body { max-width: 100%; overflow-x: hidden; }
-body { background: var(--fondo); color: var(--texto); font-family: "Segoe UI", system-ui, sans-serif; }
-a { color: inherit; text-decoration: none; }
+/* ============================================================
+   GEODRIVER — hoja de entrada.
+   Este archivo NO define estilos. Solo ordena los cuatro que si.
+   El orden importa: tokens primero (los demas los usan), luego
+   base, luego layout, y componentes al final para que pueda
+   pisar a base cuando haga falta.
+   ============================================================ */
 
-.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-.login-card { background: var(--panel); padding: 40px; border-radius: 16px; width: 100%; max-width: 360px; border: 1px solid var(--borde); }
-.login-card h1 { color: var(--morado); font-size: 28px; margin-bottom: 4px; }
-.login-card p { color: var(--gris); font-size: 14px; margin-bottom: 24px; }
+/* Inter para todo el texto de trabajo: esta hecha para leerse a 13
+   y 14 px en pantalla, que es donde vive casi todo el panel.
+   Saira Condensed queda SOLO para titulares y cifras grandes, que
+   es donde su geometria cuadrada aporta y no estorba. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Saira+Condensed:wght@600;700&display=swap");
 
-input { width: 100%; padding: 12px 14px; margin-bottom: 12px; border-radius: 10px; border: 1px solid var(--borde); background: #171717; color: var(--texto); font-size: 14px; }
-input:focus { outline: 2px solid var(--morado); }
-
-button { cursor: pointer; border: none; border-radius: 10px; font-weight: 600; }
-.btn-principal { width: 100%; padding: 13px; background: var(--morado); color: white; font-size: 15px; }
-.btn-principal:disabled { opacity: .5; }
-.error { color: #E57373; font-size: 13px; margin-bottom: 10px; }
-
-.layout { display: flex; min-height: 100vh; position: relative; }
-
-.menu-toggle-btn { display: none; position: fixed; top: 15px; right: 15px; z-index: 1001; background: var(--morado); color: white; width: 45px; height: 45px; border-radius: 50%; font-size: 20px; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
-
-.sidebar-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 998; }
-
-.sidebar { width: 230px; background: var(--panel); border-right: 1px solid var(--borde); padding: 24px 14px; display: flex; flex-direction: column; z-index: 999; flex-shrink: 0; }
-.sidebar .marca { color: var(--morado); font-size: 22px; font-weight: 800; padding: 0 10px 20px; }
-.sidebar a { padding: 11px 14px; border-radius: 10px; color: var(--gris); font-size: 14px; margin-bottom: 4px; display: block; }
-.sidebar a.activo, .sidebar a:hover { background: var(--morado-osc); color: white; }
-.sidebar .abajo { margin-top: auto; }
-
-.contenido { flex: 1; min-width: 0; padding: 28px 34px; overflow-x: hidden; }
-.contenido h2 { margin-bottom: 18px; font-size: 22px; }
-
-.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
-.tarjeta { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 20px; }
-.tarjeta .titulo { color: var(--gris); font-size: 13px; margin-bottom: 8px; }
-.tarjeta .valor { font-size: 26px; font-weight: 700; color: var(--morado); }
-
-.table-responsive { width: 100%; max-width: 100%; overflow-x: auto; background: var(--panel); border-radius: 12px; border: 1px solid var(--borde); margin-bottom: 20px; -webkit-overflow-scrolling: touch; }
-table { width: 100%; border-collapse: collapse; min-width: 600px; }
-th { background: var(--morado-osc); color: white; text-align: left; padding: 12px; font-size: 13px; white-space: nowrap; }
-td { padding: 12px; border-top: 1px solid var(--borde); font-size: 13px; }
-tr:hover td { background: #232323; }
-
-.chip { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
-.chip.on { background: #1B3B1D; color: #81C784; }
-.chip.off { background: #3B1B1B; color: #E57373; }
-.chip.admin { background: var(--morado-osc); color: #D1C4E9; }
-.chip.pendiente { background: #3B331B; color: #FFD54F; }
-
-.btn-mini { padding: 6px 12px; font-size: 12px; margin-right: 6px; color: white; display: inline-block; }
-.btn-rojo { background: var(--rojo); } .btn-verde { background: var(--verde); } .btn-morado { background: var(--morado); }
-.aviso { color: var(--gris); padding: 30px; text-align: center; }
-
-@media (max-width: 768px) {
-  .menu-toggle-btn { display: flex; }
-  .layout { flex-direction: column; }
-  .sidebar { position: fixed; top: 0; left: -260px; height: 100vh; width: 250px; transition: left 0.3s ease-in-out; box-shadow: 5px 0 15px rgba(0,0,0,0.5); }
-  .sidebar.open { left: 0; }
-  .contenido { padding: 16px 14px; margin-top: 50px; }
-  .tarjetas { grid-template-columns: 1fr; gap: 12px; }
-  .contenido h2 { font-size: 19px; }
-  .table-responsive { border: none; background: transparent; overflow-x: visible; }
-  table { min-width: 0; width: 100%; }
-  table thead { display: none; }
-  table tr { display: block; background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; }
-  table td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--borde); text-align: right; }
-  table tr td:first-child { border-top: none; }
-  table td::before { content: attr(data-label); color: var(--gris); font-size: 12px; font-weight: 600; text-align: left; flex-shrink: 0; }
-  table td:empty { display: none; }
-  tr:hover td { background: transparent; }
-}
-
-/* ---- Tarjetas de la pagina Conductores ---- */
-.cond-card {
-  background: var(--panel);
-  border: 1px solid var(--borde);
-  border-radius: 14px;
-  padding: 18px 20px;
-  display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr 1.4fr;
-  gap: 18px;
-  align-items: start;
-}
-.cond-col { min-width: 0; }
-.cond-gestion {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: rgba(0,0,0,0.25);
-  padding: 12px;
-  border-radius: 10px;
-}
-.cond-gestion input { margin-bottom: 0; }
-
-@media (max-width: 900px) {
-  .cond-card { grid-template-columns: 1fr 1fr; }
-}
-@media (max-width: 560px) {
-  .cond-card { grid-template-columns: 1fr; gap: 12px; }
-  .cond-gestion { align-items: stretch; }
-}
-
-/* Mapa oscuro tipo Uber/InDrive: fondo parejo y sin protagonismo.
-   El grayscale antes del invert mata los verdes y marrones que
-   quedaban sucios al invertir; el resto lo apaga para que el mapa
-   de calor sea lo único con color en pantalla. */
-.mapa-oscuro {
-  filter: grayscale(1) invert(1) brightness(0.55) contrast(1.1);
-}
+@import "./estilos/tokens.css";
+@import "./estilos/base.css";
+@import "./estilos/layout.css";
+@import "./estilos/componentes.css";

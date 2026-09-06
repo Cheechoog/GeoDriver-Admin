@@ -1,19 +1,16 @@
 import { useEffect, useState } from "react";
-import { api, getToken } from "../api";
 import { Link } from "react-router-dom";
+import { api, getEmpresaVista, esSuperAdmin } from "../api";
+import Confirmacion from "../componentes/Confirmacion";
+import Boton from "../componentes/Boton";
+import Chip from "../componentes/Chip";
+import Mensaje from "../componentes/Mensaje";
+import Cabeza from "../componentes/Cabeza";
+import Vacio from "../componentes/Vacio";
 
-// Lee el rol del usuario logueado desde el token JWT (el rol viaja
-// en el payload). Sirve para mostrar acciones solo a quien puede.
-function rolActual() {
-  try {
-    const t = getToken();
-    if (!t) return null;
-    const payload = JSON.parse(atob(t.split(".")[1]));
-    return payload.rol || null;
-  } catch {
-    return null;
-  }
-}
+// rolActual() vivia aca y decodificaba el JWT por su cuenta,
+// duplicando lo que api.js ya hacia en getRol(). Se borro: ahora
+// se usa esSuperAdmin() de api.js, que es la unica fuente.
 
 export default function Conductores() {
   const [lista, setLista] = useState([]);
@@ -22,13 +19,23 @@ export default function Conductores() {
   const [exito, setExito] = useState("");
   const [ocupado, setOcupado] = useState(0);
   const [diasCustom, setDiasCustom] = useState({});
+  const [empresas, setEmpresas] = useState([]);
+  const [confirmar, setConfirmar] = useState(null);
 
-  const soySuper = rolActual() === "SUPER_ADMIN";
+  const soySuper = esSuperAdmin();
+
+  // El backend manda solo el numero de empresa; el nombre lo
+  // cruzamos aca con la lista que ya trae el panel.
+  const nombreEmpresa = (id) => {
+    if (id == null) return "Sin empresa";
+    const e = empresas.find((x) => String(x.id) === String(id));
+    return e ? e.nombre : `Empresa ${id}`;
+  };
 
   const cargar = async () => {
     try {
       setLoading(true);
-      const data = await api.conductores();
+      const data = await api.conductores(getEmpresaVista());
       setLista(data || []);
       setError("");
     } catch (e) {
@@ -39,6 +46,12 @@ export default function Conductores() {
   };
 
   useEffect(() => { cargar(); }, []);
+
+  // Solo el SUPER_ADMIN puede pedir /empresas; a un ADMIN le da 403.
+  useEffect(() => {
+    if (!soySuper) return;
+    api.empresas().then((d) => setEmpresas(d || [])).catch(() => setEmpresas([]));
+  }, [soySuper]);
 
   function avisar(msg) {
     setExito(msg);
@@ -58,8 +71,34 @@ export default function Conductores() {
     }
   }
 
+  // Mover un conductor de empresa. El backend valida que la empresa
+  // exista; aca solo se dispara y se recarga la lista.
+  function moverDeEmpresa(c, nuevaId) {
+    if (!nuevaId || String(nuevaId) === String(c.empresaId)) return;
+    const destino = empresas.find((x) => String(x.id) === String(nuevaId));
+    const nombreDestino = destino ? destino.nombre : nuevaId;
+    setConfirmar({
+      titulo: "Cambiar de empresa",
+      texto: `${c.nombre} pasara a "${nombreDestino}". Sus carreras y su historial no se tocan.`,
+      textoAceptar: "Mover",
+      alAceptar: async () => {
+        setOcupado(c.id); setError(""); setExito("");
+        try {
+          await api.moverConductor(c.id, nuevaId);
+          await cargar();
+          avisar(`${c.nombre} movido a ${nombreDestino}`);
+        } catch (e) {
+          setError(e.message);
+        } finally {
+          setOcupado(0);
+        }
+      },
+    });
+  }
+
   const cop = (v) => "$" + Number(v || 0).toLocaleString("es-CO");
-  const fecha = (f) => (f ? new Date(f).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }) : "Nunca");
+  const fecha = (f) =>
+    f ? new Date(f).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }) : "Nunca";
 
   // El estado viene del backend. Si no hay 'estado', se infiere de 'activo'.
   const estadoDe = (c) => {
@@ -73,148 +112,204 @@ export default function Conductores() {
     return Math.ceil(ms / (1000 * 60 * 60 * 24));
   }
 
-  function textoAcceso(c) {
+  // Un solo lugar decide el estado de acceso, y devuelve el tono
+  // que usan a la vez el chip y la barra del borde de la tarjeta.
+  // Antes esto devolvia un hex escrito a mano.
+  function acceso(c) {
     const est = estadoDe(c);
-    if (est === "PENDIENTE") return { txt: "PENDIENTE", color: "#FFD54F" };
-    if (est === "SUSPENDIDO") return { txt: "SUSPENDIDO", color: "#E57373" };
+    if (est === "PENDIENTE") return { txt: "Pendiente", tono: "espera" };
+    if (est === "SUSPENDIDO") return { txt: "Suspendido", tono: "mal" };
     const d = diasRestantes(c);
-    if (d == null) return { txt: "APROBADO", color: "#81C784" };
-    if (d <= 0) return { txt: "VENCIDO", color: "#E57373" };
-    return { txt: `${d}d restantes`, color: d <= 3 ? "#FFD54F" : "#81C784" };
+    if (d == null) return { txt: "Aprobado", tono: "ok" };
+    if (d <= 0) return { txt: "Vencido", tono: "mal" };
+    return { txt: `${d} dias restantes`, tono: d <= 3 ? "espera" : "ok" };
   }
 
   return (
     <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
-        <h2 style={{ margin: 0 }}>Conductores ({lista.length})</h2>
-        <button onClick={cargar} className="btn-mini btn-morado" style={{ padding: "8px 16px" }}>Actualizar</button>
-      </div>
+      <Confirmacion datos={confirmar} cerrar={() => setConfirmar(null)} />
 
-      {error && <div className="error" style={{ marginBottom: 12 }}>{error}</div>}
-      {exito && (
-        <div style={{ background: "#1B3B1D", color: "#81C784", padding: "10px 14px", borderRadius: 10, fontSize: 13, fontWeight: 600, marginBottom: 12, border: "1px solid #2E7D32" }}>
-          {exito}
-        </div>
-      )}
+      <Cabeza
+        titulo="Conductores"
+        conteo={lista.length}
+        acciones={<Boton onClick={cargar} disabled={loading}>Actualizar</Boton>}
+      />
+
+      <Mensaje tono="error">{error}</Mensaje>
+      <Mensaje tono="ok">{exito}</Mensaje>
 
       {loading ? (
         <div className="aviso">Cargando conductores...</div>
       ) : lista.length === 0 ? (
-        <div className="aviso">No hay conductores registrados.</div>
+        <Vacio
+          titulo="Todavia no hay conductores"
+          texto="Aparecen aca en cuanto se registren desde la app con el celular que les diste."
+        />
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {lista.map((c) => {
-            const acc = textoAcceso(c);
-            const est = estadoDe(c);
-            const vencido = diasRestantes(c) != null && diasRestantes(c) <= 0;
-            const necesitaAprobar = est !== "APROBADO" || vencido;
-            const dm = diasCustom[c.id] || "";
-            const esSuperEste = c.rol === "SUPER_ADMIN";
-            const darManual = () => {
-              const n = parseInt(dm, 10);
-              if (!n || n <= 0) return;
-              accion((id) => api.aprobarAcceso(id, n), c.id, `Acceso dado: ${n} dias a ${c.nombre}`);
-              setDiasCustom({ ...diasCustom, [c.id]: "" });
-            };
-            return (
-              <div key={c.id} className="cond-card">
-                {/* Info */}
-                <div className="cond-col">
-                  <Link to={`/panel/conductores/${c.id}`} style={{ fontWeight: 700, fontSize: 16, color: "var(--morado)", textDecoration: "none" }}>
-                    {c.nombre || "Sin nombre"}
-                  </Link>
-                  <div style={{ fontSize: 13, color: "var(--gris)" }}>{c.telefono}</div>
-                  <div style={{ fontSize: 12, color: "var(--gris)", marginTop: 4 }}>
-                    {c.placa || "-"}{c.colorVehiculo || c.modeloVehiculo ? ` · ${c.colorVehiculo || ""} ${c.modeloVehiculo || ""}` : ""}
-                  </div>
-                </div>
+        lista.map((c) => {
+          const acc = acceso(c);
+          const esSuperEste = c.rol === "SUPER_ADMIN";
+          const vencido = diasRestantes(c) != null && diasRestantes(c) <= 0;
+          const necesitaAprobar = estadoDe(c) !== "APROBADO" || vencido;
+          const dm = diasCustom[c.id] || "";
+          const trabajando = ocupado === c.id;
 
-                {/* Nivel / rol */}
-                <div className="cond-col">
-                  <div style={{ fontSize: 13 }}>
-                    Rol: <span className={"chip " + (c.rol !== "CONDUCTOR" ? "admin" : "")}>{c.rol || "CONDUCTOR"}</span>
-                  </div>
-                  <div style={{ fontSize: 13, marginTop: 4 }}>Nivel: <b>{c.nivel || "NOVATO"}</b> ({c.puntos || 0} pts)</div>
-                  <div style={{ fontSize: 13, marginTop: 4 }}>Carreras: <b>{c.carrerasCompletadas || 0}</b> ({Number(c.kmTotales || 0).toFixed(1)} km)</div>
-                </div>
+          const darManual = () => {
+            const n = parseInt(dm, 10);
+            if (!n || n <= 0) return;
+            accion((id) => api.aprobarAcceso(id, n), c.id, `Acceso dado: ${n} dias a ${c.nombre}`);
+            setDiasCustom({ ...diasCustom, [c.id]: "" });
+          };
 
-                {/* Acceso */}
-                <div className="cond-col">
-                  <div style={{ fontSize: 13 }}>Acceso: <b style={{ color: acc.color }}>{acc.txt}</b></div>
-                  <div style={{ fontSize: 12, color: "var(--gris)", marginTop: 4 }}>Conexion: {fecha(c.ultimaConexion)}</div>
-                  <div style={{ fontSize: 13, marginTop: 4 }}>Ganancias: <b style={{ color: "#2ecc71" }}>{cop(c.gananciasTotales)}</b></div>
-                </div>
-
-                {/* Gestion */}
-                {esSuperEste ? (
-                  <div className="cond-gestion" style={{ justifyContent: "center", alignItems: "center", color: "var(--gris)", fontSize: 12, textAlign: "center" }}>
-                    Cuenta de super admin<br />(sin acciones)
-                  </div>
-                ) : (
-                  <div className="cond-gestion">
-                    <div style={{ fontSize: 11, fontWeight: 700, color: "var(--gris)", textTransform: "uppercase", letterSpacing: ".5px" }}>
-                      Gestion de acceso
-                    </div>
-
-                    {/* Grupo 1: dar/extender acceso */}
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      {necesitaAprobar ? (
-                        <>
-                          <button className="btn-mini btn-verde" disabled={ocupado === c.id}
-                            onClick={() => accion((id) => api.aprobarAcceso(id, 15), c.id, `Aprobado 15 dias: ${c.nombre}`)}>15 dias</button>
-                          <button className="btn-mini btn-verde" disabled={ocupado === c.id}
-                            onClick={() => accion((id) => api.aprobarAcceso(id, 30), c.id, `Aprobado 30 dias: ${c.nombre}`)}>30 dias</button>
-                          <button className="btn-mini btn-verde" disabled={ocupado === c.id}
-                            onClick={() => accion((id) => api.aprobarAcceso(id, null), c.id, `Aprobado sin limite: ${c.nombre}`)}>Sin limite</button>
-                        </>
-                      ) : (
-                        <>
-                          <button className="btn-mini btn-verde" disabled={ocupado === c.id}
-                            onClick={() => accion((id) => api.extenderAcceso(id, 15), c.id, `+15 dias a ${c.nombre}`)}>+15 dias</button>
-                          <button className="btn-mini btn-verde" disabled={ocupado === c.id}
-                            onClick={() => accion((id) => api.extenderAcceso(id, 30), c.id, `+30 dias a ${c.nombre}`)}>+30 dias</button>
-                        </>
-                      )}
-                    </div>
-
-                    {/* Grupo 2: dias personalizados */}
-                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                      <input type="number" min="1" placeholder="dias" value={dm}
-                        onChange={(e) => setDiasCustom({ ...diasCustom, [c.id]: e.target.value })}
-                        style={{ width: 70, padding: "5px 8px", background: "#1a1a1a", border: "1px solid var(--borde)", color: "white", borderRadius: 6, fontSize: 12, margin: 0 }} />
-                      <button className="btn-mini btn-morado" disabled={ocupado === c.id || !dm} onClick={darManual}>Dar dias</button>
-                    </div>
-
-                    {/* Divisor */}
-                    <div style={{ height: 1, background: "var(--borde)", margin: "2px 0" }} />
-
-                    {/* Grupo 3: acciones criticas */}
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      {!necesitaAprobar && (
-                        <button className="btn-mini btn-rojo" disabled={ocupado === c.id}
-                          onClick={() => accion(api.suspenderAcceso, c.id, `${c.nombre} suspendido`)}>Suspender</button>
-                      )}
-                      {/* Cambiar rol: SOLO visible para SUPER_ADMIN */}
-                      {soySuper && c.rol === "CONDUCTOR" && (
-                        <button className="btn-mini btn-morado" disabled={ocupado === c.id}
-                          onClick={() => accion((id) => api.cambiarRol(id, "ADMIN"), c.id, `${c.nombre} ahora es admin`)}>Hacer admin</button>
-                      )}
-                      {soySuper && c.rol === "ADMIN" && (
-                        <button className="btn-mini btn-morado" disabled={ocupado === c.id}
-                          onClick={() => accion((id) => api.cambiarRol(id, "CONDUCTOR"), c.id, `${c.nombre} ya no es admin`)}>Quitar admin</button>
-                      )}
-                    </div>
-                  </div>
+          return (
+            <article
+              key={c.id}
+              className={`cond-card ${esSuperEste ? "es-jefe" : "es-" + acc.tono}`}
+            >
+              {/* Identidad */}
+              <div className="cond-col">
+                <Link to={`/panel/conductores/${c.id}`} className="cond-nombre">
+                  {c.nombre || "Sin nombre"}
+                </Link>
+                <div className="cond-dato">{c.telefono}</div>
+                <div className="cond-dato">{nombreEmpresa(c.empresaId)}</div>
+                {c.placa && (
+                  <span className="placa">
+                    {c.placa}
+                    {(c.colorVehiculo || c.modeloVehiculo) && (
+                      <i>{`${c.colorVehiculo || ""} ${c.modeloVehiculo || ""}`.trim()}</i>
+                    )}
+                  </span>
                 )}
               </div>
-            );
-          })}
-        </div>
+
+              {/* Nivel y rol */}
+              <div className="cond-col">
+                <div className="cond-dato">
+                  Rol <Chip tono={c.rol !== "CONDUCTOR" ? "info" : "neutro"} punto={false}>
+                    {c.rol || "CONDUCTOR"}
+                  </Chip>
+                </div>
+                <div className="cond-dato">
+                  Nivel <b>{c.nivel || "NOVATO"}</b> ({c.puntos || 0} pts)
+                </div>
+                <div className="cond-dato">
+                  Carreras <b>{c.carrerasCompletadas || 0}</b> ({Number(c.kmTotales || 0).toFixed(1)} km)
+                </div>
+              </div>
+
+              {/* Acceso */}
+              <div className="cond-col">
+                <div className="cond-dato">
+                  Acceso <Chip tono={acc.tono}>{acc.txt}</Chip>
+                </div>
+                <div className="cond-dato">Conexion {fecha(c.ultimaConexion)}</div>
+                <div className="cond-dato">
+                  Ganancias <b className="plata">{cop(c.gananciasTotales)}</b>
+                </div>
+              </div>
+
+              {/* Gestion */}
+              {esSuperEste ? (
+                <div className="cond-sin-acciones">
+                  Cuenta de super admin.<br />No se puede suspender.
+                </div>
+              ) : (
+                <div className="cond-gestion">
+                  <div className="titulo">Gestion de acceso</div>
+
+                  <div className="fila">
+                    {necesitaAprobar ? (
+                      <>
+                        <Boton mini disabled={trabajando}
+                          onClick={() => accion((id) => api.aprobarAcceso(id, 15), c.id, `Aprobado 15 dias: ${c.nombre}`)}>
+                          15 dias
+                        </Boton>
+                        <Boton mini disabled={trabajando}
+                          onClick={() => accion((id) => api.aprobarAcceso(id, 30), c.id, `Aprobado 30 dias: ${c.nombre}`)}>
+                          30 dias
+                        </Boton>
+                        <Boton mini disabled={trabajando}
+                          onClick={() => accion((id) => api.aprobarAcceso(id, null), c.id, `Aprobado sin limite: ${c.nombre}`)}>
+                          Sin limite
+                        </Boton>
+                      </>
+                    ) : (
+                      <>
+                        <Boton mini disabled={trabajando}
+                          onClick={() => accion((id) => api.extenderAcceso(id, 15), c.id, `+15 dias a ${c.nombre}`)}>
+                          +15 dias
+                        </Boton>
+                        <Boton mini disabled={trabajando}
+                          onClick={() => accion((id) => api.extenderAcceso(id, 30), c.id, `+30 dias a ${c.nombre}`)}>
+                          +30 dias
+                        </Boton>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="fila">
+                    <input
+                      type="number"
+                      min="1"
+                      placeholder="dias"
+                      value={dm}
+                      onChange={(e) => setDiasCustom({ ...diasCustom, [c.id]: e.target.value })}
+                    />
+                    <Boton tono="principal" mini disabled={trabajando || !dm} onClick={darManual}>
+                      Dar dias
+                    </Boton>
+                  </div>
+
+                  {/* Empresa: solo el SUPER_ADMIN reparte conductores */}
+                  {soySuper && empresas.length > 0 && (
+                    <select
+                      value={c.empresaId || ""}
+                      disabled={trabajando}
+                      aria-label={`Empresa de ${c.nombre}`}
+                      onChange={(ev) => moverDeEmpresa(c, ev.target.value)}
+                    >
+                      <option value="">Sin empresa</option>
+                      {empresas.map((emp) => (
+                        <option key={emp.id} value={emp.id}>{emp.nombre}</option>
+                      ))}
+                    </select>
+                  )}
+
+                  <div className="divisor" />
+
+                  <div className="fila">
+                    {!necesitaAprobar && (
+                      <Boton tono="peligro" mini disabled={trabajando}
+                        onClick={() => accion(api.suspenderAcceso, c.id, `${c.nombre} suspendido`)}>
+                        Suspender
+                      </Boton>
+                    )}
+                    {soySuper && c.rol === "CONDUCTOR" && (
+                      <Boton mini disabled={trabajando}
+                        onClick={() => accion((id) => api.cambiarRol(id, "ADMIN"), c.id, `${c.nombre} ahora es admin`)}>
+                        Hacer admin
+                      </Boton>
+                    )}
+                    {soySuper && c.rol === "ADMIN" && (
+                      <Boton mini disabled={trabajando}
+                        onClick={() => accion((id) => api.cambiarRol(id, "CONDUCTOR"), c.id, `${c.nombre} ya no es admin`)}>
+                        Quitar admin
+                      </Boton>
+                    )}
+                  </div>
+                </div>
+              )}
+            </article>
+          );
+        })
       )}
 
-      <div style={{ marginTop: 20, padding: 14, background: "var(--panel)", border: "1px solid var(--borde)", borderRadius: 8, fontSize: 12, color: "var(--gris)", lineHeight: 1.5 }}>
-        <b>Nota de control:</b> Toca el nombre para ver el detalle. Aprueba con 15/30 dias, sin limite, o dias personalizados. "Suspender" corta el acceso (efectivo al renovar el token, hasta 2h).{soySuper ? " Como super admin, puedes cambiar roles." : ""}
-      </div>
+      <p className="parrafo">
+        Toca el nombre para ver el detalle. Suspender corta el acceso, efectivo
+        al renovar el token, hasta 2 horas.
+        {soySuper ? " Como super admin, tambien podes cambiar roles." : ""}
+      </p>
     </div>
   );
 }
