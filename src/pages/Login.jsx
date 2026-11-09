@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, setToken } from "../api";
+import { api, setToken, setRol } from "../api";
 
 export default function Login() {
   const [telefono, setTelefono] = useState("");
@@ -16,6 +16,10 @@ export default function Login() {
       const r = await api.login(telefono.trim(), password);
       setToken(r.token);
       localStorage.setItem("nombre", r.nombre);
+      // El rol decide que ve el panel: un ADMIN no ve el selector de
+      // empresas ni la seccion de grupos. Es solo para la interfaz —
+      // la seguridad real la aplica el backend con el token.
+      setRol(r.rol);
       nav("/panel");
     } catch (err) {
       setError(err.message.includes("permisos")

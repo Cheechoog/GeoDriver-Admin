@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, getToken } from "../api";
 import { Link } from "react-router-dom";
 
+
 // Lee el rol del usuario logueado desde el token JWT (el rol viaja
 // en el payload). Sirve para mostrar acciones solo a quien puede.
 function rolActual() {
@@ -28,7 +29,7 @@ export default function Conductores() {
   const cargar = async () => {
     try {
       setLoading(true);
-      const data = await api.conductores();
+      const data = await api.conductores(getEmpresaVista());
       setLista(data || []);
       setError("");
     } catch (e) {
