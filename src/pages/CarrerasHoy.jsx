@@ -6,6 +6,7 @@ import Mensaje from "../componentes/Mensaje";
 import Cabeza from "../componentes/Cabeza";
 import Vacio from "../componentes/Vacio";
 import Boton from "../componentes/Boton";
+import { exportarCSV, fechaCelda } from "../exportar";
 
 /**
  * Carreras del dia.
@@ -44,6 +45,24 @@ export default function CarrerasHoy() {
   // carrera rara lo que quiere es llamar, no copiar el numero.
   const tel = (numero) =>
     numero ? <a className="tel" href={`tel:${numero}`}>{numero}</a> : null;
+
+  const COLUMNAS_CSV = [
+    { t: "Orden", v: (c) => c.numeroOrden },
+    { t: "Servicio", v: (c) => c.codigoSolicitud || "" },
+    { t: "Conductor", v: (c) => c.conductorNombre || `id ${c.conductorId ?? ""}` },
+    { t: "Placa", v: (c) => c.conductorPlaca || "" },
+    { t: "Tel conductor", v: (c) => c.conductorTelefono || "" },
+    { t: "Cliente", v: (c) => c.nombreUsuario || "" },
+    { t: "Tel cliente", v: (c) => c.clienteTelefono || "" },
+    { t: "Recogida", v: (c) => c.direccionRecogida || "" },
+    { t: "Destino", v: (c) => c.destino || "" },
+    { t: "Estado", v: (c) => c.estado },
+    { t: "Tarifa", v: (c) => (c.tarifa == null ? "" : Math.round(c.tarifa)) },
+    { t: "Km", v: (c) => (c.distanciaKm == null ? "" : Number(c.distanciaKm).toFixed(1)) },
+    { t: "Minutos", v: (c) => c.duracionMinutos ?? "" },
+    { t: "Creada", v: (c) => fechaCelda(c.creadaEn) },
+    { t: "Finalizada", v: (c) => fechaCelda(c.finalizadaEn) },
+  ];
 
   const columnas = [
     { t: "Orden", r: (c) => (
@@ -96,7 +115,15 @@ export default function CarrerasHoy() {
       <Cabeza
         titulo="Carreras de hoy"
         conteo={lista.length}
-        acciones={<Boton onClick={cargar}>Actualizar</Boton>}
+        acciones={
+          <>
+            <Boton onClick={() => exportarCSV("carreras", COLUMNAS_CSV, lista)}
+                   disabled={lista.length === 0}>
+              Exportar a Excel
+            </Boton>
+            <Boton onClick={cargar}>Actualizar</Boton>
+          </>
+        }
       />
       <Mensaje tono="error">{error}</Mensaje>
 

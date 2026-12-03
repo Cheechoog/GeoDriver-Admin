@@ -6,6 +6,7 @@ import Boton from "../componentes/Boton";
 import Chip from "../componentes/Chip";
 import Mensaje from "../componentes/Mensaje";
 import Cabeza from "../componentes/Cabeza";
+import { exportarCSV, fechaCelda, soloFecha } from "../exportar";
 import Vacio from "../componentes/Vacio";
 
 // rolActual() vivia aca y decodificaba el JWT por su cuenta,
@@ -132,7 +133,30 @@ export default function Conductores() {
       <Cabeza
         titulo="Conductores"
         conteo={lista.length}
-        acciones={<Boton onClick={cargar} disabled={loading}>Actualizar</Boton>}
+        acciones={
+          <>
+            <Boton
+              disabled={lista.length === 0}
+              onClick={() => exportarCSV("conductores", [
+                { t: "Id", v: (c) => c.id },
+                { t: "Nombre", v: (c) => c.nombre || "" },
+                { t: "Telefono", v: (c) => c.telefono || "" },
+                { t: "Placa", v: (c) => c.placa || "" },
+                { t: "Vehiculo", v: (c) => [c.modeloVehiculo, c.colorVehiculo].filter(Boolean).join(" ") },
+                { t: "Rol", v: (c) => c.rol || "" },
+                { t: "Estado", v: (c) => c.estado || "" },
+                { t: "Activo", v: (c) => (c.activo ? "Si" : "No") },
+                { t: "Acceso hasta", v: (c) => soloFecha(c.accesoHasta) },
+                { t: "Carreras", v: (c) => c.carrerasCompletadas ?? "" },
+                { t: "Km totales", v: (c) => (c.kmTotales == null ? "" : Number(c.kmTotales).toFixed(1)) },
+                { t: "Ganancias", v: (c) => (c.gananciasTotales == null ? "" : Math.round(c.gananciasTotales)) },
+                { t: "Ultima conexion", v: (c) => fechaCelda(c.ultimaConexion) },
+              ], lista)}>
+              Exportar a Excel
+            </Boton>
+            <Boton onClick={cargar} disabled={loading}>Actualizar</Boton>
+          </>
+        }
       />
 
       <Mensaje tono="error">{error}</Mensaje>

@@ -6,6 +6,7 @@ import Mensaje from "../componentes/Mensaje";
 import Cabeza from "../componentes/Cabeza";
 import Boton from "../componentes/Boton";
 import Vacio from "../componentes/Vacio";
+import { exportarCSV, soloFecha } from "../exportar";
 
 /**
  * Contactos — los pasajeros que han pedido servicio.
@@ -32,6 +33,7 @@ export default function Contactos() {
   const [orden, setOrden] = useState("frecuencia");
   const [pagina, setPagina] = useState(0);
   const [cargando, setCargando] = useState(true);
+  const [exportando, setExportando] = useState(false);
   const [error, setError] = useState("");
 
   // Se espera a que deje de escribir: con cada tecla seria una
@@ -51,6 +53,41 @@ export default function Contactos() {
   // quedarse en la pagina 7 de un resultado de 2 filas muestra vacio.
   function cambiarBusqueda(v) { setBuscar(v); setPagina(0); }
   function cambiarOrden(v) { setOrden(v); setPagina(0); }
+
+  // Columnas del archivo. Son propias y no las de la tabla porque
+  // aquellas devuelven JSX (un chip, un enlace telefonico) y eso no
+  // se puede escribir en una celda.
+  const COLUMNAS_CSV = [
+    { t: "Nombre", v: (c) => c.nombre || "" },
+    { t: "Telefono", v: (c) => c.telefono },
+    { t: "Canal", v: (c) => c.canal || "" },
+    { t: "Pedidos", v: (c) => c.total },
+    { t: "Atendidos", v: (c) => c.atendidos },
+    { t: "Perdidos", v: (c) => c.perdidos },
+    { t: "Cancelados", v: (c) => c.cancelados },
+    { t: "Ultimo destino", v: (c) => c.ultimoDestino || "" },
+    { t: "Ultimo pedido", v: (c) => soloFecha(c.ultimoPedido) },
+    { t: "Cliente desde", v: (c) => soloFecha(c.primerPedido) },
+  ];
+
+  // Se exporta TODO lo que cumple el filtro, no solo la pagina que
+  // se ve: un archivo con 50 de 7000 contactos no sirve para nada.
+  // El tope de 40 vueltas evita un bucle infinito si el backend
+  // devolviera siempre lo mismo.
+  async function exportar() {
+    setExportando(true); setError("");
+    try {
+      const todos = [];
+      for (let pag = 0; pag < 40; pag++) {
+        const d = await api.contactos({ buscar, orden, pagina: pag, tam: 200 });
+        const lote = d.contactos || [];
+        todos.push(...lote);
+        if (lote.length === 0 || todos.length >= (d.total || 0)) break;
+      }
+      exportarCSV("contactos", COLUMNAS_CSV, todos);
+    } catch (e) { setError(e.message); }
+    finally { setExportando(false); }
+  }
 
   const fecha = (f) =>
     f ? new Date(f).toLocaleDateString("es-CO", { day: "2-digit", month: "short" }) : "-";
@@ -85,7 +122,15 @@ export default function Contactos() {
 
   return (
     <div>
-      <Cabeza titulo="Contactos" conteo={datos?.total} />
+      <Cabeza
+        titulo="Contactos"
+        conteo={datos?.total}
+        acciones={
+          <Boton onClick={exportar} disabled={exportando || !datos?.total}>
+            {exportando ? "Preparando..." : "Exportar a Excel"}
+          </Boton>
+        }
+      />
       <p className="parrafo">
         Los pasajeros que han pedido servicio por el bot. No hay registro
         aparte: esto sale de agrupar las solicitudes, asi que siempre dice

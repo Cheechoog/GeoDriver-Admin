@@ -8,43 +8,57 @@ import Confirmacion from "../componentes/Confirmacion";
 
 /**
  * ════════════════════════════════════════════════════════════
- *  Mensajes al cliente — los textos que salen mientras espera.
+ *  Mensajes al cliente — todo lo que el sistema le escribe.
  * ════════════════════════════════════════════════════════════
  *
- *  EL PROBLEMA QUE RESUELVE
- *  El cliente pedia un servicio y no recibia nada hasta que
- *  alguien lo tomaba o la solicitud expiraba a los 8 minutos. Ocho
- *  minutos de silencio en WhatsApp no se leen como "esta
- *  buscando": se leen como "no me contestaron".
+ *  Dos familias:
+ *
+ *  · FIJOS: salen cuando pasa algo concreto (pidio, se perdio el
+ *    servicio). Llegan del backend en una lista, no en campos
+ *    sueltos, asi que si manana se agrega un tipo nuevo aparece
+ *    aca solo con sembrarlo.
+ *
+ *  · DE ESPERA: salen a los N minutos mientras nadie toma el
+ *    servicio. Se agregan y se borran.
  *
  *  POR QUE HAY VISTA PREVIA
- *  El texto lleva formato de WhatsApp (*negrita*, _cursiva_) y
- *  marcadores que se reemplazan al enviar. Sin ver el resultado,
- *  uno escribe {1} y no sabe si va a salir "#77435" o "{1}"
- *  literal. La vista previa muestra exactamente lo que recibe el
- *  cliente, con un servicio de ejemplo.
+ *  El texto lleva formato de WhatsApp y marcadores que se
+ *  reemplazan al enviar. Sin verlo resuelto, uno escribe {1} y no
+ *  sabe si va a salir "#77435" o "{1}" literal.
  * ════════════════════════════════════════════════════════════
  */
 
 const EJEMPLO = { codigo: "77435", destino: "Proviteq" };
 
-/** Reemplaza los marcadores igual que el backend. */
-function renderizar(texto) {
-  return (texto || "")
-    .replace(/\{1\}/g, EJEMPLO.codigo)
-    .replace(/\{2\}/g, EJEMPLO.destino);
-}
+// Como se presenta cada mensaje fijo. El backend manda el tipo; si
+// algun dia aparece uno que no este aca, se muestra con su tipo
+// crudo en vez de desaparecer.
+const FIJOS = {
+  RECIBIDA: {
+    t: "Cuando pide escribiendo",
+    d: "Lo primero que recibe el cliente al mandar su destino por texto.",
+    marcadores: ["{1} numero de servicio", "{2} destino"],
+  },
+  RECIBIDA_UBICACION: {
+    t: "Cuando manda su ubicacion",
+    d: "Cuando comparte el pin en vez de escribir el barrio. Aca no hay nombre de destino, asi que {2} sale vacio.",
+    marcadores: ["{1} numero de servicio"],
+  },
+  EXPIRADA: {
+    t: "Cuando se pierde el servicio",
+    d: "Sale cuando ya nadie lo va a tomar. No se puede borrar: sin el, el cliente se queda esperando algo que no viene.",
+    marcadores: ["{1} numero de servicio", "{2} destino"],
+  },
+};
 
-/**
- * Corta una linea en trozos segun el formato de WhatsApp.
- * Solo *negrita* y _cursiva_: es lo que de verdad se usa en estos
- * mensajes, y un parser completo seria mas codigo que valor.
- */
+const renderizar = (texto) =>
+  (texto || "").replace(/\{1\}/g, EJEMPLO.codigo).replace(/\{2\}/g, EJEMPLO.destino);
+
+/** Corta una linea segun el formato de WhatsApp: *negrita* y _cursiva_. */
 function trozos(linea) {
   const partes = [];
   const re = /(\*[^*\n]+\*|_[^_\n]+_)/g;
-  let i = 0;
-  let m;
+  let i = 0, m;
   while ((m = re.exec(linea)) !== null) {
     if (m.index > i) partes.push({ t: linea.slice(i, m.index) });
     const bruto = m[0];
@@ -78,9 +92,17 @@ function Burbuja({ texto }) {
   );
 }
 
+function Marcadores({ lista }) {
+  return (
+    <div className="marcadores">
+      {lista.map((m) => <code key={m}>{m}</code>)}
+    </div>
+  );
+}
+
 export default function Plantillas() {
   const [espera, setEspera] = useState([]);
-  const [expirada, setExpirada] = useState(null);
+  const [fijas, setFijas] = useState([]);
   const [limite, setLimite] = useState(8);
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -94,26 +116,28 @@ export default function Plantillas() {
     try {
       const d = await api.plantillas();
       setEspera((d.espera || []).map((p) => ({ ...p })));
-      setExpirada(d.expirada ? { ...d.expirada } : null);
+      // Respaldo para un backend viejo que todavia mande solo
+      // `expirada` en vez de la lista.
+      setFijas((d.fijas || (d.expirada ? [d.expirada] : [])).map((p) => ({ ...p })));
       setLimite(d.minutosParaExpirar || 8);
       setSucio(false);
-    } catch (err) {
-      setError(err.message);
-    } finally { setCargando(false); }
+    } catch (err) { setError(err.message); }
+    finally { setCargando(false); }
   }
 
   useEffect(() => { cargar(); }, []);
 
-  function cambiar(idx, campo, valor) {
+  function cambiarEspera(idx, campo, valor) {
     setEspera((p) => p.map((f, i) => (i === idx ? { ...f, [campo]: valor } : f)));
-    setSucio(true);
-    setAviso("");
+    setSucio(true); setAviso("");
+  }
+
+  function cambiarFija(idx, campo, valor) {
+    setFijas((p) => p.map((f, i) => (i === idx ? { ...f, [campo]: valor } : f)));
+    setSucio(true); setAviso("");
   }
 
   function agregar() {
-    // Se propone el siguiente minuto libre despues del ultimo: es
-    // lo que uno va a escribir de todos modos, y evita el choque
-    // de minutos que el backend rechaza.
     const usados = espera.map((p) => Number(p.minuto) || 0);
     const siguiente = Math.min((usados.length ? Math.max(...usados) : 0) + 3, 120);
     setEspera((p) => [...p, {
@@ -126,10 +150,7 @@ export default function Plantillas() {
 
   function pedirBorrado(idx) {
     const f = espera[idx];
-    if (f._nuevo) {
-      setEspera((p) => p.filter((_, i) => i !== idx));
-      return;
-    }
+    if (f._nuevo) { setEspera((p) => p.filter((_, i) => i !== idx)); return; }
     setConfirmar({
       titulo: "Borrar este aviso",
       texto: `El aviso del minuto ${f.minuto} va a desaparecer y el texto se pierde. Si solo quieres que deje de salir, desactivalo con el interruptor.`,
@@ -148,26 +169,20 @@ export default function Plantillas() {
   async function guardar() {
     setError(""); setAviso(""); setGuardando(true);
     try {
-      const lote = espera.map((p) => ({
-        id: p._nuevo ? null : p.id,
-        tipo: "ESPERA",
-        minuto: Number(p.minuto),
-        texto: p.texto,
-        activa: p.activa,
-        ultima: p.ultima,
-      }));
-      if (expirada) {
-        lote.push({
-          id: expirada.id, tipo: "EXPIRADA",
-          texto: expirada.texto, activa: expirada.activa, ultima: false,
-        });
-      }
+      const lote = [
+        ...espera.map((p) => ({
+          id: p._nuevo ? null : p.id, tipo: "ESPERA", minuto: Number(p.minuto),
+          texto: p.texto, activa: p.activa, ultima: p.ultima,
+        })),
+        ...fijas.map((p) => ({
+          id: p.id, tipo: p.tipo, texto: p.texto, activa: p.activa, ultima: false,
+        })),
+      ];
       const r = await api.guardarPlantillas(lote);
-      setAviso(`${r.guardadas} mensaje(s) guardado(s). El proximo aviso ya sale con el texto nuevo.`);
+      setAviso(`${r.guardadas} mensaje(s) guardado(s). El proximo servicio ya sale con el texto nuevo.`);
       await cargar();
-    } catch (err) {
-      setError(err.message);
-    } finally { setGuardando(false); }
+    } catch (err) { setError(err.message); }
+    finally { setGuardando(false); }
   }
 
   if (cargando) return <div className="aviso">Cargando mensajes...</div>;
@@ -181,7 +196,7 @@ export default function Plantillas() {
 
       <Cabeza
         titulo="Mensajes al cliente"
-        conteo={espera.length + (expirada ? 1 : 0)}
+        conteo={espera.length + fijas.length}
         acciones={
           <>
             <Boton onClick={cargar} disabled={guardando}>Descartar cambios</Boton>
@@ -193,16 +208,57 @@ export default function Plantillas() {
       />
 
       <p className="parrafo">
-        Mientras nadie toma el servicio, el cliente recibe estos mensajes en el
-        grupo donde lo pidio. Antes no recibia nada hasta que la solicitud
-        expiraba a los {limite} minutos.
-        {" "}Usa <code>{"{1}"}</code> para el numero del servicio y{" "}
-        <code>{"{2}"}</code> para el destino. Con <code>*asterisco*</code> sale
-        en negrita y con <code>_raya baja_</code> en cursiva.
+        Todo lo que el sistema le escribe al cliente en el grupo donde pidio.
+        Con <code>*asterisco*</code> sale en negrita y con <code>_raya baja_</code> en
+        cursiva, igual que en WhatsApp.
       </p>
 
       <Mensaje tono="error">{error}</Mensaje>
       <Mensaje tono="ok">{aviso}</Mensaje>
+
+      {/* ───────── Mensajes fijos ───────── */}
+      <h3 className="sub">Durante el servicio</h3>
+
+      {fijas.length === 0 && (
+        <div className="aviso">No hay mensajes fijos guardados. El bot va a usar sus textos por defecto.</div>
+      )}
+
+      {fijas.map((p, idx) => {
+        const info = FIJOS[p.tipo] || { t: p.tipo, d: "", marcadores: ["{1} numero de servicio"] };
+        return (
+          <div className="plantilla" key={p.id ?? p.tipo} data-apagada={p.activa ? "no" : "si"}>
+            <div className="plantilla-cab">
+              <span className="min-fijo">{info.t}</span>
+              <div className="der">
+                <label className="interruptor">
+                  <input type="checkbox" checked={!!p.activa}
+                    onChange={(e) => cambiarFija(idx, "activa", e.target.checked)} />
+                  <span>{p.activa ? "Activo" : "Apagado"}</span>
+                </label>
+              </div>
+            </div>
+            {info.d && <p className="plantilla-nota">{info.d}</p>}
+            <div className="plantilla-cuerpo">
+              <div>
+                <Marcadores lista={info.marcadores} />
+                <textarea
+                  value={p.texto || ""} maxLength={1000} rows={5}
+                  onChange={(e) => cambiarFija(idx, "texto", e.target.value)}
+                  aria-label={`Texto de ${info.t}`}
+                />
+              </div>
+              <Burbuja texto={p.texto} />
+            </div>
+          </div>
+        );
+      })}
+
+      {/* ───────── Avisos de espera ───────── */}
+      <h3 className="sub">Mientras espera conductor</h3>
+      <p className="parrafo">
+        Salen a los minutos que indiques mientras nadie toma el servicio. Antes
+        el cliente no recibia nada hasta que la solicitud expiraba a los {limite} minutos.
+      </p>
 
       {fueraDeTiempo.length > 0 && (
         <Mensaje tono="alerta">
@@ -211,25 +267,22 @@ export default function Plantillas() {
               ? `El aviso del minuto ${fueraDeTiempo[0].minuto} nunca va a salir.`
               : `${fueraDeTiempo.length} avisos nunca van a salir.`}
           </b>{" "}
-          La solicitud expira a los {limite} minutos, asi que a esa altura ya no
-          esta esperando. Bajalos de {limite} o sube el tiempo de expiracion.
+          La solicitud expira a los {limite} minutos, asi que a esa altura ya no esta
+          esperando. Bajalos de {limite} o sube el tiempo de expiracion.
         </Mensaje>
       )}
 
       {cortaEn && (
         <Mensaje tono="alerta">
-          El aviso del minuto <b>{cortaEn.minuto}</b> esta marcado como ultimo:
-          despues de ese no sale ninguno mas, aunque haya avisos configurados
-          mas adelante.
+          El aviso del minuto <b>{cortaEn.minuto}</b> esta marcado como ultimo: despues
+          de ese no sale ninguno mas, aunque haya avisos configurados mas adelante.
         </Mensaje>
       )}
 
-      <h3 className="sub">Mientras espera</h3>
-
       {espera.length === 0 && (
         <div className="aviso">
-          No hay avisos de espera. El cliente va a quedar en silencio hasta que
-          la solicitud expire.
+          No hay avisos de espera. El cliente va a quedar en silencio hasta que la
+          solicitud expire.
         </div>
       )}
 
@@ -238,28 +291,22 @@ export default function Plantillas() {
           <div className="plantilla-cab">
             <label className="min">
               <span>Minuto</span>
-              <input
-                type="number" min="1" max="120"
-                value={p.minuto ?? ""}
-                onChange={(e) => cambiar(idx, "minuto", e.target.value)}
-                aria-label="A los cuantos minutos sale este aviso"
-              />
+              <input type="number" min="1" max="120" value={p.minuto ?? ""}
+                onChange={(e) => cambiarEspera(idx, "minuto", e.target.value)}
+                aria-label="A los cuantos minutos sale este aviso" />
             </label>
 
-            {Number(p.minuto) >= limite && p.activa && (
-              <Chip tono="espera">Nunca sale</Chip>
-            )}
+            {Number(p.minuto) >= limite && p.activa && <Chip tono="espera">Nunca sale</Chip>}
 
             <div className="der">
               <label className="interruptor">
                 <input type="checkbox" checked={!!p.activa}
-                  onChange={(e) => cambiar(idx, "activa", e.target.checked)} />
+                  onChange={(e) => cambiarEspera(idx, "activa", e.target.checked)} />
                 <span>{p.activa ? "Activo" : "Apagado"}</span>
               </label>
-              <label className="interruptor"
-                title="Despues de este no se manda ningun aviso mas">
+              <label className="interruptor" title="Despues de este no se manda ningun aviso mas">
                 <input type="checkbox" checked={!!p.ultima}
-                  onChange={(e) => cambiar(idx, "ultima", e.target.checked)} />
+                  onChange={(e) => cambiarEspera(idx, "ultima", e.target.checked)} />
                 <span>Usar como ultimo</span>
               </label>
               <Boton tono="peligro" mini onClick={() => pedirBorrado(idx)}>Borrar</Boton>
@@ -267,13 +314,13 @@ export default function Plantillas() {
           </div>
 
           <div className="plantilla-cuerpo">
-            <textarea
-              value={p.texto || ""}
-              maxLength={1000}
-              rows={4}
-              onChange={(e) => cambiar(idx, "texto", e.target.value)}
-              aria-label={`Texto del aviso del minuto ${p.minuto}`}
-            />
+            <div>
+              <Marcadores lista={["{1} numero de servicio", "{2} destino"]} />
+              <textarea
+                value={p.texto || ""} maxLength={1000} rows={4}
+                onChange={(e) => cambiarEspera(idx, "texto", e.target.value)}
+                aria-label={`Texto del aviso del minuto ${p.minuto}`} />
+            </div>
             <Burbuja texto={p.texto} />
           </div>
         </div>
@@ -285,42 +332,6 @@ export default function Plantillas() {
           {espera.filter((p) => p.activa).length} activo(s) de {espera.length}
         </span>
       </div>
-
-      <h3 className="sub">Cuando se pierde el servicio</h3>
-      <p className="parrafo">
-        Sale a los {limite} minutos, cuando ya nadie lo va a tomar. Este no se
-        puede borrar: sin el, el cliente se queda esperando algo que ya no viene.
-      </p>
-
-      {expirada ? (
-        <div className="plantilla" data-apagada={expirada.activa ? "no" : "si"}>
-          <div className="plantilla-cab">
-            <span className="min-fijo">Al expirar</span>
-            <div className="der">
-              <label className="interruptor">
-                <input type="checkbox" checked={!!expirada.activa}
-                  onChange={(e) => { setExpirada({ ...expirada, activa: e.target.checked }); setSucio(true); }} />
-                <span>{expirada.activa ? "Activo" : "Apagado"}</span>
-              </label>
-            </div>
-          </div>
-          <div className="plantilla-cuerpo">
-            <textarea
-              value={expirada.texto || ""}
-              maxLength={1000}
-              rows={4}
-              onChange={(e) => { setExpirada({ ...expirada, texto: e.target.value }); setSucio(true); }}
-              aria-label="Texto del mensaje de expiracion"
-            />
-            <Burbuja texto={expirada.texto} />
-          </div>
-        </div>
-      ) : (
-        <div className="aviso">
-          No hay mensaje de expiracion guardado. El bot va a usar su texto por
-          defecto.
-        </div>
-      )}
     </div>
   );
 }
