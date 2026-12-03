@@ -122,6 +122,51 @@ export const api = {
       method: "PUT",
       body: JSON.stringify({ chatIds, empresaId }),
     }),
+  // MENSAJES AL CLIENTE (viven en carreras-service).
+  //   Los textos que recibe el cliente mientras espera. El guardado
+  //   es EN LOTE porque la pantalla edita varias filas a la vez: de
+  //   una en una, a mitad de camino la base y la pantalla dirian
+  //   cosas distintas.
+  plantillas: () => pedir(`/api/admin/plantillas`),
+  guardarPlantillas: (lote) =>
+    pedirAccion(`/api/admin/plantillas/lote`, {
+      method: "PUT",
+      body: JSON.stringify(lote),
+    }),
+  borrarPlantilla: (id) =>
+    pedirAccion(`/api/admin/plantillas/${id}`, { method: "DELETE" }),
+
+  // TARIFAS POR DESTINO (barrios, en carreras-service).
+  //   Son 1184 destinos: el listado va paginado y la busqueda la
+  //   hace el backend con la misma normalizacion de tildes que usa
+  //   el bot, para que "penon" encuentre "El Penon".
+  barrios: ({ buscar = "", filtro = "todos", pagina = 0, tam = 50 } = {}) =>
+    pedir(`/api/admin/barrios?buscar=${encodeURIComponent(buscar)}` +
+          `&filtro=${filtro}&pagina=${pagina}&tam=${tam}`),
+  resumenBarrios: () => pedir(`/api/admin/barrios/resumen`),
+  crearBarrio: (datos) =>
+    pedirAccion(`/api/admin/barrios`, { method: "POST", body: JSON.stringify(datos) }),
+  guardarBarrios: (cambios) =>
+    pedirAccion(`/api/admin/barrios/lote`, { method: "PUT", body: JSON.stringify(cambios) }),
+  borrarBarrio: (id) =>
+    pedirAccion(`/api/admin/barrios/${id}`, { method: "DELETE" }),
+
+  // TARIFA DEL TAXIMETRO. Leerla la puede cualquier admin; cambiarla
+  // solo el SUPER_ADMIN, porque esta fila decide lo que cobra la
+  // flota entera y un cero de mas no se nota hasta que el cliente
+  // reclama.
+  // CONTACTOS: los pasajeros, agrupados desde las solicitudes.
+  //   No hay tabla de clientes; mantener una sincronizada con las
+  //   solicitudes solo serviria para que algun dia digan cosas
+  //   distintas.
+  contactos: ({ buscar = "", orden = "frecuencia", pagina = 0, tam = 50 } = {}) =>
+    pedir(`/api/admin/contactos?buscar=${encodeURIComponent(buscar)}` +
+          `&orden=${orden}&pagina=${pagina}&tam=${tam}`),
+
+  tarifa: () => pedir(`/api/admin/tarifa`),
+  guardarTarifa: (datos) =>
+    pedirAccion(`/api/admin/tarifa`, { method: "PUT", body: JSON.stringify(datos) }),
+
   suspender: (id) => pedir(`/api/admin/conductores/${id}/suspender`, { method: "PUT" }),
   activar: (id) => pedir(`/api/admin/conductores/${id}/activar`, { method: "PUT" }),
   cambiarRol: (id, rol) => pedir(`/api/admin/conductores/${id}/rol?rol=${rol}`, { method: "PUT" }),

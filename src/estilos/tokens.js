@@ -16,16 +16,17 @@ export function token(nombre, respaldo = "") {
 
 export function tokens() {
   return {
-    acento:   token("--acento", "#02E685"),
-    info:     token("--info", "#3A5BFF"),
-    peligro:  token("--peligro", "#E03E52"),
-    alerta:   token("--alerta", "#FFB524"),
-    texto:    token("--texto", "#EDF1FA"),
-    medio:    token("--texto-medio", "#9AA6C6"),
-    tenue:    token("--texto-tenue", "#66739A"),
-    linea:    token("--linea", "#222D52"),
-    superficie: token("--superficie", "#0F1630"),
-    tinta:    token("--tinta", "#070C1E"),
+    acento:   token("--acento", "#D9B45B"),
+    info:     token("--info", "#8FB0D4"),
+    peligro:  token("--peligro", "#FF7A85"),
+    alerta:   token("--alerta", "#E2883A"),
+    texto:    token("--texto", "#ECEEF1"),
+    medio:    token("--texto-medio", "#9AA1AA"),
+    tenue:    token("--texto-tenue", "#7B828B"),
+    linea:    token("--linea", "#262B33"),
+    superficie: token("--superficie", "#1A1E24"),
+    tinta:    token("--tinta", "#0E1013"),
+    dinero:   token("--verde", "#3FBF86"),
     calor: [
       token("--calor-1", "#2B1B6B"),
       token("--calor-2", "#6B3FA0"),

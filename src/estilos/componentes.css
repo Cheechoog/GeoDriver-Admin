@@ -35,7 +35,7 @@
 .btn-sec       { background: var(--alta); color: var(--texto); border: 1px solid var(--linea); }
 .btn-sec:hover { background: var(--hover); filter: none; }
 .btn-info      { background: var(--info); color: #fff; }
-.btn-peligro   { background: var(--peligro-suave); color: var(--peligro-claro); border: 1px solid rgba(224,62,82,.32); }
+.btn-peligro   { background: var(--peligro-suave); color: var(--peligro-claro); border: 1px solid rgba(255, 122, 133,.32); }
 .btn-peligro:hover { background: var(--peligro); color: #fff; filter: none; }
 
 .btn-mini   { padding: 7px 13px; font-size: 13.5px; border-radius: var(--r1); }
@@ -62,27 +62,70 @@
 /* ---------- Tarjeta de cifra ---------- */
 .tarjetas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-  margin-bottom: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(196px, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
 }
+/* La tarjeta de cifra es lo primero que mira cualquiera que abra
+   el panel, asi que carga casi todo el peso de la impresion.
+   Tres cosas la levantan sin recargarla:
+     · un degradado apenas perceptible, para que no sea un
+       rectangulo plano sino una superficie con luz,
+     · el rotulo en versalitas con espaciado, que es lo que separa
+       un tablero de datos de un formulario,
+     · la cifra mucho mas grande y apretada. Un numero chico se
+       lee como un dato; uno grande se lee como un resultado. */
 .tarjeta {
-  background: var(--superficie);
+  position: relative;
+  background:
+    linear-gradient(161deg, var(--alta) 0%, var(--superficie) 46%);
   border: 1px solid var(--linea-suave);
   border-radius: var(--r3);
-  padding: 16px 18px;
+  padding: 18px 20px 20px;
+  overflow: hidden;
+  transition: border-color .16s, transform .16s;
 }
-.tarjeta .titulo { color: var(--texto-tenue); font-size: 13.5px; margin-bottom: 5px; }
+/* Filo superior. Casi invisible, pero es lo que hace que la
+   tarjeta parezca apoyada y no dibujada. */
+.tarjeta::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent, rgba(236, 238, 241, .13) 22%, rgba(236, 238, 241, .13) 78%, transparent);
+}
+.tarjeta:hover { border-color: var(--linea); transform: translateY(-1px); }
+
+.tarjeta .titulo {
+  color: var(--texto-tenue);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .085em;
+  text-transform: uppercase;
+  margin-bottom: 9px;
+}
 .tarjeta .valor {
   font-family: var(--fuente-titulo);
-  font-size: 30px;
+  font-size: clamp(30px, 3.1vw, 40px);
   font-weight: 700;
-  line-height: 1.05;
+  line-height: .98;
+  letter-spacing: -.012em;
   color: var(--texto);
 }
-.tarjeta .nota { margin-top: 5px; font-size: 13px; color: var(--texto-tenue); }
-.tarjeta .valor.plata  { color: var(--acento); }
-.tarjeta .valor.tenue  { color: var(--texto-medio); font-size: 22px; }
+.tarjeta .nota { margin-top: 7px; font-size: 12.5px; color: var(--texto-tenue); }
+
+/* La plata va en oro y con su propio filo. En un tablero de
+   despacho la cifra de dinero no es una mas: es la que explica
+   si el dia sirvio. */
+.tarjeta .valor.plata { color: var(--acento); }
+.tarjeta:has(.valor.plata)::before {
+  background: linear-gradient(90deg,
+    transparent, var(--acento) 18%, var(--acento) 82%, transparent);
+  opacity: .55;
+  height: 2px;
+}
+.tarjeta .valor.tenue { color: var(--texto-medio); font-size: 24px; }
 
 /* ---------- Tabla ---------- */
 .tabla-caja {
@@ -135,9 +178,9 @@
   gap: 12px;
   flex-wrap: wrap;
 }
-.mensaje-error  { background: var(--peligro-suave); color: var(--peligro-claro); border: 1px solid rgba(224,62,82,.3); }
-.mensaje-ok     { background: var(--acento-suave);  color: var(--acento);        border: 1px solid rgba(2,230,133,.28); }
-.mensaje-alerta { background: var(--alerta-suave);  color: var(--alerta);        border: 1px solid rgba(255,181,36,.3); }
+.mensaje-error  { background: var(--peligro-suave); color: var(--peligro-claro); border: 1px solid rgba(255, 122, 133,.3); }
+.mensaje-ok     { background: var(--acento-suave);  color: var(--acento);        border: 1px solid rgba(217, 180, 91,.28); }
+.mensaje-alerta { background: var(--alerta-suave);  color: var(--alerta);        border: 1px solid rgba(226, 136, 58,.3); }
 .mensaje .btn-sec { margin-left: auto; }
 .mensaje b { font-weight: 700; }
 
@@ -145,7 +188,7 @@
 .error {
   background: var(--peligro-suave);
   color: var(--peligro-claro);
-  border: 1px solid rgba(224, 62, 82, .3);
+  border: 1px solid rgba(255, 122, 133, .3);
   border-radius: var(--r2);
   padding: 11px 15px;
   font-size: 14px;
@@ -174,7 +217,7 @@
 .modal-fondo {
   position: fixed;
   inset: 0;
-  background: rgba(4, 7, 18, .72);
+  background: rgba(8, 9, 11, .72);
   backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
@@ -413,8 +456,8 @@
 .leyenda label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
 .leyenda input[type="checkbox"] { width: 16px; height: 16px; }
 .punto-leyenda { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-.punto-leyenda.libre   { background: var(--acento); }
-.punto-leyenda.ocupado { background: var(--info); }
+.punto-leyenda.libre   { background: var(--verde); }
+.punto-leyenda.ocupado { background: var(--alerta); }
 
 .escala-calor {
   display: flex;
@@ -434,13 +477,27 @@
 
 /* Punto del conductor sobre el mapa. Antes el HTML del marcador
    traia el color y el borde escritos dentro de un template literal. */
-.pin { width: 20px; height: 20px; border-radius: 50%;
-  border: 3px solid #fff; box-shadow: 0 0 6px rgba(0, 0, 0, .5); }
+/* Un punto chico con halo propio lee mejor sobre un mapa oscuro
+   que una bola grande con borde blanco: el borde blanco competia
+   con los nombres de calle. El halo usa el color del estado, asi
+   que libre y ocupado se distinguen de un vistazo y de lejos. */
+.pin {
+  --c: #3FBF86;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--c);
+  border: 2.5px solid rgba(14, 16, 19, .92);
+  box-shadow:
+    0 0 0 2px var(--c),
+    0 0 13px 1px var(--c),
+    0 2px 6px rgba(0, 0, 0, .55);
+}
 
 /* ---------- Mapa ---------- */
-/* El grayscale antes del invert mata los verdes y marrones que quedaban
-   sucios al invertir. El brillo subio de .55 a .68: al .55 las calles
-   casi no se distinguian, sobre todo en celular. */
+/* El filtro que invertia los mosaicos claros se fue el 2 dic 2026:
+   ahora el mapa base ya es oscuro de origen. La clase se deja
+   definida por si hay que volver al respaldo de OpenStreetMap. */
 .mapa-oscuro { filter: grayscale(1) invert(1) brightness(.68) contrast(1.06); }
 
 /* Leaflet trae sus controles en blanco de fabrica: sobre el panel
@@ -449,7 +506,7 @@
 .leaflet-container { background: var(--tinta) !important; font-family: var(--fuente) !important; }
 
 .leaflet-bar, .leaflet-bar a {
-  background: rgba(15, 22, 48, .94) !important;
+  background: rgba(26, 30, 36, .94) !important;
   color: var(--texto) !important;
   border-color: var(--linea) !important;
   box-shadow: none !important;
@@ -460,7 +517,7 @@
 .leaflet-touch .leaflet-bar a { width: 34px !important; height: 34px !important; line-height: 34px !important; }
 
 .leaflet-control-attribution {
-  background: rgba(7, 12, 30, .82) !important;
+  background: rgba(14, 16, 19, .82) !important;
   color: var(--texto-tenue) !important;
   font-size: 10.5px !important;
   padding: 2px 7px !important;
@@ -536,4 +593,459 @@
 
 @media (max-width: 420px) {
   .tarjetas { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   MENSAJES AL CLIENTE — editor de plantillas
+   ------------------------------------------------------------
+   Dos columnas: a la izquierda se escribe, a la derecha se ve
+   como le llega al cliente. Lado a lado y no una debajo de la
+   otra a proposito: el texto lleva marcadores y formato de
+   WhatsApp, y hay que ver el efecto mientras se escribe, no
+   despues de bajar la pagina.
+   ============================================================ */
+
+.sub {
+  font-family: var(--fuente-titulo);
+  font-size: 20px;
+  letter-spacing: .3px;
+  text-transform: uppercase;
+  color: var(--texto);
+  margin: 30px 0 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--linea);
+}
+
+.parrafo code {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 12.5px;
+  background: var(--acento-suave);
+  color: var(--acento);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+.plantilla {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--r2);
+  margin-bottom: 14px;
+  overflow: hidden;
+  transition: opacity .15s ease, border-color .15s ease;
+}
+
+/* Un aviso apagado se atenua pero NO se esconde: sigue ahi para
+   volverlo a prender, y el texto escrito se conserva. */
+.plantilla[data-apagada="si"] { opacity: .5; }
+.plantilla[data-apagada="si"]:focus-within { opacity: 1; }
+
+.plantilla-cab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  background: var(--alta);
+  border-bottom: 1px solid var(--linea);
+}
+
+.plantilla-cab .der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.plantilla-cab .min { display: flex; align-items: center; gap: 8px; }
+
+.plantilla-cab .min > span {
+  font-size: 10.5px;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: var(--texto-tenue);
+}
+
+.plantilla-cab .min input {
+  width: 68px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 16px;
+  padding: 5px 6px;
+}
+
+.plantilla-cab .min-fijo {
+  font-size: 10.5px;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: var(--acento);
+  font-weight: 700;
+}
+
+.interruptor {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--texto-medio);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.interruptor input { width: 16px; height: 16px; accent-color: var(--acento); cursor: pointer; }
+
+.plantilla-cuerpo {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 16px;
+  padding: 14px;
+  align-items: start;
+}
+
+.plantilla-cuerpo textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 96px;
+  font-family: var(--fuente);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--tinta);
+  color: var(--texto);
+  border: 1px solid var(--linea);
+  border-radius: var(--r1);
+  padding: 11px 12px;
+}
+
+.plantilla-cuerpo textarea:focus {
+  outline: none;
+  border-color: var(--acento-osc);
+  box-shadow: 0 0 0 3px var(--acento-suave);
+}
+
+/* --- Vista previa: como se ve en el chat del cliente --- */
+.chat-previa {
+  background: var(--tinta);
+  border: 1px solid var(--linea-suave);
+  border-radius: var(--r1);
+  padding: 14px 12px;
+  min-height: 96px;
+}
+
+.chat-previa .burbuja {
+  position: relative;
+  background: var(--alta);
+  border-radius: 10px 10px 10px 2px;
+  padding: 8px 11px 6px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--texto);
+  max-width: 100%;
+  word-break: break-word;
+}
+
+/* La colita del globo, que es lo que hace que se lea como un
+   mensaje y no como una tarjeta mas del panel. */
+.chat-previa .burbuja::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+  border-right-color: var(--alta);
+  border-bottom-color: var(--alta);
+}
+
+.chat-previa .burbuja p { margin: 0 0 2px; }
+.chat-previa .burbuja p:last-of-type { margin-bottom: 0; }
+.chat-previa .burbuja b { color: #fff; font-weight: 600; }
+.chat-previa .burbuja i { color: var(--texto-medio); font-style: italic; }
+
+.chat-previa .hora {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: var(--texto-tenue);
+}
+
+.chat-previa .hora svg {
+  width: 15px;
+  height: 10px;
+  fill: none;
+  stroke: var(--info);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* En celular la previa va debajo: 300px al lado dejarian el
+   textarea en una tira de texto inservible. */
+@media (max-width: 860px) {
+  .plantilla-cuerpo { grid-template-columns: 1fr; }
+  .plantilla-cab .der { width: 100%; margin-left: 0; }
+}
+
+/* ============================================================
+   TARIFA DEL TAXIMETRO
+   ------------------------------------------------------------
+   Dos columnas: los valores a la izquierda, el simulador pegado
+   a la derecha. El simulador queda fijo al hacer scroll porque
+   su trabajo es contestar "y esto cuanto cobra" mientras se
+   tocan los numeros — si hay que bajar a buscarlo, no se mira.
+   ============================================================ */
+
+.tarifa-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 26px;
+  align-items: start;
+}
+
+.campo-tarifa {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--linea-suave);
+}
+
+.campo-tarifa .etiq { flex: 1 1 auto; min-width: 0; }
+.campo-tarifa .etiq b { display: block; font-size: 14.5px; color: var(--texto); font-weight: 600; }
+.campo-tarifa .etiq span { display: block; font-size: 12.5px; color: var(--texto-tenue); margin-top: 2px; }
+
+.valor-pesos {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--tinta);
+  border: 1px solid var(--linea);
+  border-radius: var(--r1);
+  padding: 0 10px 0 11px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.valor-pesos:focus-within {
+  border-color: var(--acento-osc);
+  box-shadow: 0 0 0 3px var(--acento-suave);
+}
+
+.valor-pesos .signo { color: var(--texto-tenue); font-size: 14px; }
+
+.valor-pesos input {
+  width: 108px;
+  border: none;
+  background: transparent;
+  color: var(--texto);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  padding: 9px 0;
+}
+
+.valor-pesos input:focus { outline: none; }
+.valor-pesos input:disabled { color: var(--texto-medio); cursor: not-allowed; }
+
+.pie-tarifa { font-size: 12.5px; color: var(--texto-tenue); margin-top: 16px; }
+
+/* ---- Simulador ---- */
+.simulador {
+  position: sticky;
+  top: calc(var(--techo-alto) + 18px);
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--r2);
+  padding: 18px;
+}
+
+.sim-cab { margin-bottom: 16px; }
+
+.sim-cab .rotulo {
+  font-size: 10px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  color: var(--acento);
+  font-weight: 700;
+}
+
+.sim-cab h4 {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.sim-control { display: block; margin-bottom: 14px; }
+
+.sim-control > span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--texto-medio);
+  margin-bottom: 6px;
+}
+
+.sim-control > span b { color: var(--texto); font-variant-numeric: tabular-nums; }
+
+.sim-control input[type="range"] { width: 100%; accent-color: var(--acento); cursor: pointer; }
+
+.sim-recargos {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 0 14px;
+  margin-bottom: 4px;
+  border-top: 1px solid var(--linea);
+  border-bottom: 1px solid var(--linea);
+}
+
+.sim-recargos label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--texto-medio);
+  cursor: pointer;
+}
+
+.sim-recargos input { accent-color: var(--acento); width: 15px; height: 15px; cursor: pointer; }
+
+.sim-desglose { padding: 12px 0 6px; }
+
+.sim-desglose > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--texto-medio);
+  padding: 4px 0;
+}
+
+.sim-desglose > div b { color: var(--texto); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* El ajuste al minimo se marca distinto: no es un cobro mas, es
+   el piso corrigiendo hacia arriba lo que el taximetro dio. */
+.sim-desglose .ajuste { color: var(--alerta); }
+.sim-desglose .ajuste b { color: var(--alerta); }
+
+.sim-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 10px;
+  padding-top: 13px;
+  border-top: 1px solid var(--acento-osc);
+}
+
+.sim-total span { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--texto-tenue); }
+
+.sim-total strong {
+  font-size: clamp(26px, 3vw, 32px);
+  font-weight: 700;
+  color: var(--acento);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.5px;
+}
+
+.sim-nota {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--alerta);
+  line-height: 1.4;
+}
+
+@media (max-width: 900px) {
+  .tarifa-grid { grid-template-columns: 1fr; }
+  .simulador { position: static; }
+  .campo-tarifa { flex-wrap: wrap; gap: 10px; }
+  .valor-pesos input { width: 100%; }
+  .valor-pesos { flex: 1 1 140px; }
+}
+
+/* ============================================================
+   CONTACTOS Y CARRERAS — celdas con dos lineas, tiras de
+   resumen, buscador y paginador.
+   ============================================================ */
+
+/* Telefono tocable dentro de una tabla. Un despachador que ve
+   una carrera rara quiere llamar, no copiar el numero a mano. */
+.tel {
+  color: var(--texto-medio);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--linea);
+}
+.tel:hover { color: var(--acento); border-bottom-color: var(--acento-osc); }
+
+/* Dorado = plata, igual que en .tarjeta .valor.plata y en
+   .cond-dato b.plata, que son los dos usos que ya estaban en
+   pantalla. Ojo: el comentario de tokens.css dice que el verde es
+   el color del dinero, pero el codigo nunca lo uso asi. Se sigue
+   lo que se ve, no lo que dice el comentario. */
+b.plata { color: var(--acento); font-variant-numeric: tabular-nums; }
+b.malo  { color: var(--peligro); font-variant-numeric: tabular-nums; }
+
+/* --- Tiras de resumen: mas discretas que las tarjetas del
+       dashboard, porque aca acompañan a una tabla y no son el
+       contenido principal. --- */
+.tiras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.tira {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--r1);
+  padding: 12px 14px;
+}
+
+.tira span {
+  display: block;
+  font-size: 10.5px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--texto-tenue);
+  margin-bottom: 4px;
+}
+
+.tira b {
+  font-size: 23px;
+  font-weight: 700;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.4px;
+}
+
+.buscador {
+  flex: 1 1 260px;
+  max-width: 420px;
+  background: var(--tinta);
+  border: 1px solid var(--linea);
+  border-radius: var(--r1);
+  color: var(--texto);
+  font-size: 14px;
+  padding: 9px 12px;
+}
+
+.buscador::placeholder { color: var(--texto-tenue); }
+
+.buscador:focus {
+  outline: none;
+  border-color: var(--acento-osc);
+  box-shadow: 0 0 0 3px var(--acento-suave);
+}
+
+.paginador {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 16px;
 }

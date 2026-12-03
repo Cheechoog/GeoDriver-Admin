@@ -8,10 +8,13 @@ import ConductorDetalle from "./pages/ConductorDetalle";
 import MapaVivo from "./pages/MapaVivo";
 import Metricas from "./pages/Metricas";
 import Grupos from "./pages/Grupos";
+import Contactos from "./pages/Contactos";
 import Empresas from "./pages/Empresas";
+import Plantillas from "./pages/Plantillas";
+import Taximetro from "./pages/Taximetro";
 import { api, getToken, clearToken, getNombre, getRol, esSuperAdmin, getEmpresaVista, setEmpresaVista } from "./api";
 import Confirmacion from "./componentes/Confirmacion";
-import lockup from "./assets/lockup_oscuro.png";
+import MarcaTramo from "./componentes/MarcaTramo";
 import "./styles.css";
 
 // ============================================================
@@ -20,24 +23,27 @@ import "./styles.css";
 // Celular: barra de pestanas abajo, estilo app.
 //
 // En la barra de abajo solo caben cinco destinos comodos, y las
-// secciones son siete. Las dos que sobran (Empresas y Metricas)
-// van en una sexta pestana "Mas", que ademas es donde vive cerrar
-// sesion. Antes esas dos estaban escondidas en el menu del avatar
-// y nadie las encontraba.
+// secciones son ocho. Las tres que sobran (Empresas, Metricas y
+// Mensajes) van en una sexta pestana "Mas", que ademas es donde
+// vive cerrar sesion. Antes esas estaban escondidas en el menu del
+// avatar y nadie las encontraba.
 // ============================================================
 
 const SECCIONES = [
   { a: "/panel",             txt: "Dashboard",       corto: "Inicio",  fin: true },
   { a: "/panel/conductores", txt: "Conductores",     corto: "Conductores" },
+  { a: "/panel/contactos",   txt: "Contactos",       corto: "Contactos" },
   { a: "/panel/grupos",      txt: "Grupos",          corto: "Grupos" },
   { a: "/panel/empresas",    txt: "Empresas",        corto: "Empresas", soloSuper: true },
   { a: "/panel/carreras",    txt: "Carreras de hoy", corto: "Carreras" },
   { a: "/panel/mapa",        txt: "Mapa en vivo",    corto: "Mapa" },
   { a: "/panel/metricas",    txt: "Metricas",        corto: "Metricas" },
+  { a: "/panel/plantillas",  txt: "Mensajes",        corto: "Mensajes" },
+  { a: "/panel/taximetro",   txt: "Taximetro",       corto: "Taximetro", soloSuper: true },
 ];
 
 const EN_PISO = ["/panel", "/panel/conductores", "/panel/grupos", "/panel/carreras", "/panel/mapa"];
-const EN_HOJA = ["/panel/empresas", "/panel/metricas"];
+const EN_HOJA = ["/panel/empresas", "/panel/metricas", "/panel/plantillas", "/panel/taximetro", "/panel/contactos"];
 
 const ICONOS = {
   "/panel": <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
@@ -170,7 +176,7 @@ function Layout({ children }) {
 
       <header className="techo">
         <div className="techo-in">
-          <img className="lockup" src={lockup} alt="GeoDriver" />
+          <MarcaTramo />
 
           <nav className="tabs">
             {visibles.map((s) => (
@@ -236,7 +242,10 @@ export default function App() {
         <Route path="/panel/mapa" element={<Layout><MapaVivo /></Layout>} />
         <Route path="/panel/metricas" element={<Layout><Metricas /></Layout>} />
         <Route path="/panel/grupos" element={<Layout><Grupos /></Layout>} />
+        <Route path="/panel/contactos" element={<Layout><Contactos /></Layout>} />
         <Route path="/panel/empresas" element={<Layout><Empresas /></Layout>} />
+        <Route path="/panel/plantillas" element={<Layout><Plantillas /></Layout>} />
+        <Route path="/panel/taximetro" element={<Layout><Taximetro /></Layout>} />
       </Routes>
     </BrowserRouter>
   );

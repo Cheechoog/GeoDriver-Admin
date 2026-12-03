@@ -43,12 +43,15 @@ export default function MapaVivo() {
   // Se leen una vez por render; getComputedStyle no es gratis y esto
   // se llama por cada marcador que se pinta.
   const c = tokens();
-  const colorDe = (estado) => (estado === "OCUPADO" ? c.info : c.acento);
+  // Verde = libre para trabajar. Naranja = ya tiene pasajero.
+  // El oro NO se usa aca: es el color de la marca y en un mapa
+  // compite con los nombres de calle.
+  const colorDe = (estado) => (estado === "OCUPADO" ? c.alerta : c.dinero);
 
   function iconoPorEstado(estado) {
     return L.divIcon({
       className: "",
-      html: `<div class="pin" style="background:${colorDe(estado)}"></div>`,
+      html: `<div class="pin" style="--c:${colorDe(estado)}"></div>`,
       iconSize: [20, 20],
       iconAnchor: [10, 10],
     });
@@ -89,14 +92,42 @@ export default function MapaVivo() {
   useEffect(() => {
     const mapa = L.map("mapa-vivo").setView(CENTRO_ARMENIA, 13);
 
-    // CARTO empezó a exigir clave y estampa "API KEY REQUIRED" sobre
-    // los mosaicos. OpenStreetMap no pide clave ni limita peticiones,
-    // importante porque el panel lo van a mirar varios. Es claro, así
-    // que se oscurece por CSS (ver .mapa-oscuro en componentes.css).
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "(c) OpenStreetMap",
+    // ── El mapa base ──────────────────────────────────────────
+    // ANTES: mosaicos claros de OpenStreetMap invertidos por CSS.
+    // Invertir un mapa claro NUNCA da un mapa oscuro bueno: los
+    // verdes y marrones quedan de un gris lodoso y el relieve
+    // asoma como manchas. Era lo que se veia sucio.
+    //
+    // AHORA: Dark Gray Canvas de Esri, un mapa disenado oscuro
+    // desde el origen. Sin clave, sin filtros. Viene en dos capas
+    // a proposito: el lienzo va debajo de los marcadores y los
+    // nombres de calles van ENCIMA, que es como lo hace Uber.
+    // Asi un conductor nunca tapa el nombre de la calle donde
+    // esta, que es justo el dato que se necesita leer.
+    //
+    // Si algun dia Esri tambien pide clave, el respaldo es volver
+    // a la linea de OpenStreetMap con className "mapa-oscuro".
+    const ESRI = "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas";
+
+    // maxNativeZoom es la clave: Esri solo tiene mosaicos hasta el
+    // nivel 16. Sin esto, al acercar mas Leaflet le pedia niveles
+    // que no existen y Esri devolvia cuadros grises que dicen
+    // "Map data not yet available". Con maxNativeZoom, Leaflet
+    // agranda el ultimo nivel bueno: se ve un poco mas blando pero
+    // el mapa nunca se rompe. maxZoom queda en 19 para que el
+    // conductor pueda seguir acercando.
+    const NIVEL_MAX_ESRI = 16;
+
+    L.tileLayer(ESRI + "/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "Esri, HERE, Garmin, (c) OpenStreetMap",
+      maxNativeZoom: NIVEL_MAX_ESRI,
       maxZoom: 19,
-      className: "mapa-oscuro",
+    }).addTo(mapa);
+
+    L.tileLayer(ESRI + "/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+      maxNativeZoom: NIVEL_MAX_ESRI,
+      maxZoom: 19,
+      pane: "shadowPane",
     }).addTo(mapa);
     mapaRef.current = mapa;
 

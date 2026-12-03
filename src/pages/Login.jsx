@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, setToken, setRol } from "../api";
-import lockup from "../assets/lockup_oscuro.png";
+import MarcaTramo from "../componentes/MarcaTramo";
 import fondo from "../assets/armenia_noche.jpg";
 
 // ============================================================
@@ -59,7 +59,7 @@ export default function Login() {
 
       <div className="login-rejilla">
         <div className="login-izq">
-          <img className="lockup" src={lockup} alt="GeoDriver" />
+          <MarcaTramo />
           <h1>
             Tu flota, tus grupos y tu plata en <b>una sola central</b>.
           </h1>

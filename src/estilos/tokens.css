@@ -3,33 +3,47 @@
    Si un color no esta aca, no existe. Ningun componente ni
    ninguna pagina debe escribir un hex a mano nunca mas.
 
-   Los valores salen del logo real, medidos sobre el archivo:
-     verde #02E685 · azul de marca #000154
+   MARCA TRAMO — 2 dic 2026
+   Antes: verde #02E685 y azul marino #000154.
+   Ahora: grafito, plata y oro, la misma gama de la app.
+
+   POR QUE EL ORO Y NO OTRO COLOR
+   Todas las apps de movilidad son azules, verdes o naranjas.
+   El grafito con oro es lo que usa el que cobra mas caro, y
+   encaja con un producto donde hay servicios de tarifa fija.
+
+   DONDE VA CADA UNO
+   · Oro      = la marca y la accion principal.
+   · Verde    = PLATA. Ganancias, disponible, cobrado.
+                Nunca se usa de adorno.
+   · Plata    = texto y superficies.
    ============================================================ */
 
 :root {
   /* --- Superficies, de mas oscura a mas clara --- */
-  --tinta:        #070C1E;
-  --superficie:   #0F1630;
-  --alta:         #17203F;
-  --hover:        #1E2A50;
-  --linea:        #222D52;
-  --linea-suave:  #1A2342;
+  --tinta:        #0E1013;
+  --superficie:   #1A1E24;
+  --alta:         #222730;
+  --hover:        #2C323B;
+  --linea:        #262B33;
+  --linea-suave:  #1F242B;
 
   /* --- Marca --- */
-  --acento:       #02E685;
-  --acento-osc:   #00B368;
-  --acento-suave: rgba(2, 230, 133, .13);
-  --sobre-acento: #03170E;
+  --acento:       #D9B45B;
+  --acento-osc:   #B08D3F;
+  --acento-suave: rgba(217, 180, 91, .14);
+  --sobre-acento: #1B1505;
 
-  /* --- Semantica --- */
-  --info:         #3A5BFF;
-  --info-suave:   rgba(90, 123, 255, .15);
-  --peligro:      #E03E52;
-  --peligro-claro:#FF8494;
-  --peligro-suave:rgba(224, 62, 82, .14);
-  --alerta:       #FFB524;
-  --alerta-suave: rgba(255, 181, 36, .14);
+  /* --- Semantica ---
+     El ambar se corrio hacia el naranja a proposito: con el oro
+     de marca al lado, un ambar amarillo se confundia con el. */
+  --info:         #8FB0D4;
+  --info-suave:   rgba(143, 176, 212, .15);
+  --peligro:      #FF7A85;
+  --peligro-claro:#FFA8AF;
+  --peligro-suave:rgba(255, 122, 133, .14);
+  --alerta:       #E2883A;
+  --alerta-suave: rgba(226, 136, 58, .16);
   --placa:        #F5C518;
   --sobre-placa:  #14100A;
 
@@ -43,9 +57,9 @@
   --calor-5:      #FFEB3B;
 
   /* --- Texto --- */
-  --texto:        #EDF1FA;
-  --texto-medio:  #AAB5D2;
-  --texto-tenue:  #7E8BAE;
+  --texto:        #ECEEF1;
+  --texto-medio:  #9AA1AA;
+  --texto-tenue:  #7B828B;
 
   /* --- Geometria y tipografia --- */
   --r1: 9px;
@@ -61,13 +75,17 @@
      Nombres viejos apuntando a la paleta nueva. Existen solo
      mientras quede algun style={{ }} sin limpiar (hoy: MapaVivo
      y Metricas). Cuando esos dos esten migrados, este bloque
-     entero se borra y nada deberia romperse. */
+     entero se borra y nada deberia romperse.
+
+     OJO con --verde: ya NO es el acento. El acento es oro y el
+     verde quedo solo para la plata: ganancias y conductor
+     disponible. Eran el mismo color y no se distinguian. */
   --morado:     var(--info);
-  --morado-osc: #1E2E6B;
+  --morado-osc: #2A3A52;
   --fondo:      var(--tinta);
   --panel:      var(--superficie);
   --borde:      var(--linea);
   --gris:       var(--texto-medio);
-  --verde:      var(--acento-osc);
+  --verde:      #3FBF86;
   --rojo:       var(--peligro);
 }
